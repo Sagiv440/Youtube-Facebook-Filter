@@ -234,6 +234,89 @@
     if (m) location.replace(`/watch?v=${m[1]}`);
   }
 
+  // --- "Block" button next to Subscribe, on video and channel pages ---
+
+  const PAGE_BTN_CLASS = 'ycf-page-btn';
+  // The channel box under the video being watched.
+  const WATCH_OWNER = 'ytd-watch-metadata ytd-video-owner-renderer';
+  const WATCH_SUBSCRIBE = 'ytd-watch-metadata #subscribe-button';
+  // Channel page header: the 2024+ layout, then the older one.
+  const CHANNEL_HEADER = 'yt-page-header-view-model, ytd-c4-tabbed-header-renderer';
+  const CHANNEL_ACTIONS = 'yt-flexible-actions-view-model, #subscribe-button';
+  const CHANNEL_NAME = 'h1, yt-dynamic-text-view-model, #channel-name #text';
+
+  /** The channel the current page is about, and where its button goes. */
+  function getPageChannel() {
+    if (location.pathname === '/watch') {
+      const owner = document.querySelector(WATCH_OWNER);
+      const sub = document.querySelector(WATCH_SUBSCRIBE);
+      const info = owner && getChannelInfo(owner);
+      if (info && info.id && sub) return { info, place: (btn) => sub.after(btn), anchor: sub };
+      return null;
+    }
+    const id = YCF.normalizeId(location.pathname);
+    if (!id) return null;
+    const header = document.querySelector(CHANNEL_HEADER);
+    const actions = header && header.querySelector(CHANNEL_ACTIONS);
+    if (!actions) return null;
+    const name = textOf(header.querySelector(CHANNEL_NAME));
+    const place = actions.localName === 'yt-flexible-actions-view-model'
+      ? (btn) => actions.appendChild(btn)
+      : (btn) => actions.after(btn);
+    return { info: { id, name }, place, anchor: actions };
+  }
+
+  function ensurePageButton() {
+    const page = getPageChannel();
+    const existing = document.querySelectorAll(`.${PAGE_BTN_CLASS}`);
+    if (!page) {
+      existing.forEach((b) => b.remove());
+      return;
+    }
+    let btn = existing[0];
+    // Drop a button left behind by YouTube re-drawing the header.
+    existing.forEach((b, i) => { if (i > 0 || !b.isConnected) b.remove(); });
+    const stale = btn && btn.parentElement !== page.anchor.parentElement && btn.parentElement !== page.anchor;
+    if (btn && stale) {
+      btn.remove();
+      btn = null;
+    }
+    if (!btn) {
+      btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = PAGE_BTN_CLASS;
+      btn.addEventListener('click', onPageButtonClick);
+      page.place(btn);
+    }
+    const { info } = page;
+    const entryId = (info.id && idIndex.get(info.id)) || nameIndex.get(YCF.normalizeName(info.name)) || null;
+    const label = info.name || info.id.replace(/^\/@?/, '');
+    const wanted = entryId ? 'Blocked' : 'Block';
+    if (btn.dataset.entry !== (entryId || '') || btn.textContent !== wanted) {
+      btn.dataset.entry = entryId || '';
+      btn.dataset.id = info.id;
+      btn.dataset.name = label;
+      btn.textContent = wanted;
+      btn.classList.toggle('is-blocked', !!entryId);
+      btn.title = entryId ? `Unblock ${label}` : `Hide ${label}'s videos from your feed`;
+      btn.setAttribute('aria-pressed', entryId ? 'true' : 'false');
+    }
+  }
+
+  function onPageButtonClick(e) {
+    e.preventDefault();
+    e.stopPropagation();
+    const btn = e.currentTarget;
+    const { entry, id, name } = btn.dataset;
+    if (entry) {
+      YCF.unblock(entry).catch((err) => console.error('YCF: could not unblock', err));
+      return;
+    }
+    YCF.block(id, name)
+      .then(() => showToast(name, id))
+      .catch((err) => console.error('YCF: could not save block', err));
+  }
+
   let stats = { cards: 0, identified: 0, hidden: 0 };
 
   function scan() {
@@ -272,6 +355,11 @@
         console.error('YCF: card filtering failed', err, card);
       }
     }
+    try {
+      ensurePageButton();
+    } catch (err) {
+      console.error('YCF: page button failed', err);
+    }
     stats = { cards: cards.length, identified, hidden };
     updateDebugHud();
   }
@@ -308,7 +396,7 @@
   }
 
   function isOwnButton(node) {
-    return node.nodeType === 1 && node.classList.contains(BTN_CLASS);
+    return node.nodeType === 1 && (node.classList.contains(BTN_CLASS) || node.classList.contains(PAGE_BTN_CLASS));
   }
 
   // Ignore changes that can't add cards: the player updates its text (time,
@@ -317,7 +405,7 @@
   const observer = new MutationObserver((mutations) => {
     for (const m of mutations) {
       const t = m.target;
-      if (t.closest && t.closest('#movie_player, .ycf-debug, .ycf-toast')) continue;
+      if (t.closest && t.closest('#movie_player, .ycf-debug, .ycf-toast, .ycf-page-btn')) continue;
       if (!m.removedNodes.length && [...m.addedNodes].every(isOwnButton)) continue;
       scheduleScan();
       return;

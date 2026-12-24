@@ -86,6 +86,53 @@
   outline-offset: 2px;
 }
 
+/* "Block" pill next to Subscribe on video and channel pages, shaped like
+   YouTube's own action buttons. html[dark] is YouTube's dark theme. */
+.ycf-page-btn {
+  flex: none;
+  align-self: center;
+  height: 36px;
+  margin-left: 8px;
+  padding: 0 16px;
+  border: none;
+  border-radius: 18px;
+  background: rgba(0, 0, 0, 0.05);
+  color: #0f0f0f;
+  font: 500 14px/36px "Roboto", "Arial", sans-serif;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.ycf-page-btn:hover {
+  background: rgba(0, 0, 0, 0.1);
+}
+
+html[dark] .ycf-page-btn {
+  background: rgba(255, 255, 255, 0.1);
+  color: #f1f1f1;
+}
+
+html[dark] .ycf-page-btn:hover {
+  background: rgba(255, 255, 255, 0.2);
+}
+
+.ycf-page-btn.is-blocked,
+html[dark] .ycf-page-btn.is-blocked {
+  background: #e5484d;
+  color: #fff;
+}
+
+.ycf-page-btn.is-blocked:hover,
+html[dark] .ycf-page-btn.is-blocked:hover {
+  background: #d43a40;
+}
+
+.ycf-page-btn:focus-visible {
+  outline: 2px solid #e5484d;
+  outline-offset: 2px;
+}
+
 /* "Blocked X · Undo" toast. */
 .ycf-toast {
   position: fixed;
@@ -157,6 +204,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .ycf-block-btn,
+  .ycf-page-btn,
   .ycf-block-label,
   .ycf-toast {
     transition: none;

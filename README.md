@@ -9,10 +9,15 @@ grids and playlists. It also hides YouTube Shorts and Facebook Reels.
 1. Open `chrome://extensions`.
 2. Turn on **Developer mode** (top-right toggle).
 3. Click **Load unpacked** and select this folder.
-4. Go to youtube.com. Point at any video and a round block button appears on
-   the thumbnail's top-left corner; click it to block that creator (a toast
-   lets you undo). Use the toolbar icon to see or remove blocked creators, or
-   to add one by name, `@handle` or channel link.
+4. Go to youtube.com. There are two ways to block a creator from the page:
+   - point at any video and click the round button on the thumbnail's
+     top-left corner;
+   - on a video's page or a channel's page, click **Block** next to
+     **Subscribe**. It turns into **Blocked**; click again to unblock.
+
+   A message with **Undo** confirms each block. Use the toolbar icon to see
+   or remove blocked creators, or to add one by name, `@handle` or channel
+   link.
 
 After editing the code, click the reload icon on the extension's card in
 `chrome://extensions` and refresh YouTube.
