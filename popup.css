@@ -186,18 +186,79 @@ h2 {
   text-transform: uppercase;
 }
 
-.filter {
-  width: 140px;
-  padding: 5px 10px;
-  border: 1px solid var(--field-line);
-  border-radius: 999px;
-  background: var(--field);
-  font-size: 12.5px;
-  outline: none;
+.match-count {
+  color: var(--muted);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
 }
 
-.filter:focus {
+/* Search bar above the list */
+.search {
+  position: relative;
+  display: flex;
+  align-items: center;
+  margin: 4px 12px 6px;
+  border: 1px solid var(--field-line);
+  border-radius: 11px;
+  background: var(--field);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.search:focus-within {
   border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+.search-icon {
+  position: absolute;
+  left: 11px;
+  color: var(--muted);
+  pointer-events: none;
+}
+
+#filter {
+  flex: 1;
+  min-width: 0;
+  padding: 8px 4px 8px 34px;
+  border: none;
+  outline: none;
+  background: transparent;
+  font-size: 13px;
+}
+
+#filter::placeholder {
+  color: var(--muted);
+}
+
+.clear-filter {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  margin-right: 4px;
+  border: none;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.clear-filter:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+
+.clear-filter:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+mark {
+  border-radius: 3px;
+  background: var(--accent-soft);
+  color: inherit;
+  box-shadow: 0 0 0 1px var(--accent-soft);
 }
 
 .list {

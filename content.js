@@ -1,6 +1,6 @@
 // Hides YouTube feed items from blocked creators (and, optionally, all
-// Shorts), and adds a "block" button to each video card. Uses YCF from
-// shared.js, which the manifest loads first.
+// Shorts), and shows a "block" button on the video under the pointer.
+// Uses YCF from shared.js, which the manifest loads first.
 (() => {
   const HIDE_ATTR = 'data-ycf-hidden';
   const BTN_CLASS = 'ycf-block-btn';
@@ -29,7 +29,6 @@
   const CHANNEL_LINK_SELECTORS = [
     'ytd-channel-name a',
     '#channel-name a',
-    '.yt-content-metadata-view-model__metadata-row a',
     'yt-content-metadata-view-model a'
   ];
   // Any link to a channel, e.g. the avatar, when there's no name link.
@@ -39,7 +38,13 @@
   const CHANNEL_TEXT_SELECTORS = [
     'ytd-channel-name #text',
     '#channel-name #text',
-    '.yt-content-metadata-view-model__metadata-row:first-child .yt-core-attributed-string'
+    // Newer cards: the first metadata line under the title is the channel.
+    // Matched by position, because YouTube renamed these classes in 2026
+    // (e.g. "yt-content-metadata-view-model__metadata-row" became
+    // "ytContentMetadataViewModelMetadataRow") and may again.
+    'yt-content-metadata-view-model > :first-child a',
+    'yt-content-metadata-view-model > :first-child span[role="text"]',
+    'yt-content-metadata-view-model > :first-child'
   ];
 
   const SHORTS_LINK = 'a[href^="/shorts/"]';
@@ -153,44 +158,163 @@
     );
   }
 
-  const BLOCK_ICON =
-    '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">' +
-    '<circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2"/>' +
-    '<path d="M6 6l12 12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+  // Built element by element: YouTube enforces Trusted Types, which blocks
+  // assigning HTML strings (innerHTML) in the page.
+  function blockIcon() {
+    const NS = 'http://www.w3.org/2000/svg';
+    const el = (tag, attrs) => {
+      const node = document.createElementNS(NS, tag);
+      for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, v);
+      return node;
+    };
+    const svg = el('svg', { viewBox: '0 0 24 24', width: '16', height: '16', 'aria-hidden': 'true' });
+    svg.append(
+      el('circle', { cx: '12', cy: '12', r: '8.5', fill: 'none', stroke: 'currentColor', 'stroke-width': '2' }),
+      el('path', { d: 'M6 6l12 12', stroke: 'currentColor', 'stroke-width': '2', 'stroke-linecap': 'round' })
+    );
+    return svg;
+  }
 
-  function ensureButton(card, info) {
-    let btn = card.querySelector(`:scope > .${BTN_CLASS}`);
-    if (!info) {
-      if (btn) btn.remove();
+  // --- The round "block channel" button ---
+  //
+  // One shared button floats above the whole page and moves onto whichever
+  // video the pointer is over. (Earlier versions gave every card its own
+  // button, which vanished as soon as YouTube's hover preview opened: the
+  // preview is a separate layer laid over the thumbnail, so the card stopped
+  // counting as hovered, and the layer could also cover the button.)
+
+  // YouTube's hover preview and the players it uses. While the pointer is
+  // on one of these, it's still on the video the preview belongs to.
+  const PREVIEW_SELECTOR = 'ytd-video-preview, #video-preview, #inline-preview-player, ytd-moving-thumbnail-renderer';
+  // The thumbnail inside a card, where the button is placed.
+  const THUMB_SELECTOR = [
+    'ytd-thumbnail',
+    'yt-thumbnail-view-model',
+    '.yt-lockup-view-model__content-image',
+    'a#thumbnail',
+    'a[href^="/watch"]',
+    'a[href^="/shorts/"]'
+  ].join(',');
+  const BTN_INSET = 8;
+  const BTN_SIZE = 30;
+  // YouTube's fixed top bar, and the row of topic chips that sticks under
+  // it on some pages.
+  const HEADER_SELECTOR = '#masthead-container, ytd-masthead, #chips-wrapper';
+
+  function headerBottom() {
+    let bottom = 0;
+    for (const el of document.querySelectorAll(HEADER_SELECTOR)) {
+      const r = el.getBoundingClientRect();
+      // Only bars stacked at the top of the window: the top bar, then a
+      // chip row starting where the bar ends (the page lists them in that
+      // order). A chip row further down the page scrolls like content.
+      if (r.height > 0 && r.top <= bottom + 1 && r.bottom > bottom && r.bottom < 220) bottom = r.bottom;
+    }
+    return bottom;
+  }
+
+  let floatBtn = null;
+  let hoverCard = null;
+
+  function getFloatBtn() {
+    if (!floatBtn) {
+      floatBtn = document.createElement('button');
+      floatBtn.type = 'button';
+      floatBtn.className = BTN_CLASS;
+      const text = document.createElement('span');
+      text.className = 'ycf-block-label';
+      text.textContent = 'Block channel';
+      floatBtn.append(blockIcon(), text);
+      floatBtn.addEventListener('click', onBlockClick);
+      // Keep YouTube from treating the press as a click on the video.
+      for (const type of ['pointerdown', 'mousedown', 'mouseup']) {
+        floatBtn.addEventListener(type, (e) => e.stopPropagation());
+      }
+    }
+    if (!floatBtn.isConnected) document.body.appendChild(floatBtn);
+    return floatBtn;
+  }
+
+  function outerCard(el) {
+    let card = el.closest(CARD_SELECTOR);
+    let up;
+    while (card && card.parentElement && (up = card.parentElement.closest(CARD_SELECTOR))) card = up;
+    return card;
+  }
+
+  function setHoverCard(card) {
+    if (card && (card.getAttribute(HIDE_ATTR) === '1' || !getChannelInfo(card))) card = null;
+    if (card === hoverCard) return;
+    hoverCard = card;
+    placeFloatBtn();
+  }
+
+  function placeFloatBtn() {
+    const btn = getFloatBtn();
+    if (!hoverCard || !hoverCard.isConnected || hoverCard.getAttribute(HIDE_ATTR) === '1') {
+      hoverCard = null;
+      btn.classList.remove('ycf-block-btn--show');
       return;
     }
-    if (!btn) {
-      btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = BTN_CLASS;
-      btn.innerHTML = BLOCK_ICON + '<span class="ycf-block-label">Block channel</span>';
-      btn.addEventListener('click', onBlockClick, true);
-      card.appendChild(btn);
+    const thumb = hoverCard.querySelector(THUMB_SELECTOR);
+    let r = (thumb || hoverCard).getBoundingClientRect();
+    if (r.width < 40 || r.height < 30) r = hoverCard.getBoundingClientRect();
+    // The button floats above everything, YouTube's top bar included, so
+    // keep it below the bar: slide it down the thumbnail as the thumbnail
+    // scrolls under the bar, and hide it once there's no room left.
+    const top = Math.max(r.top, headerBottom()) + BTN_INSET;
+    if (top + BTN_SIZE > r.bottom - BTN_INSET) {
+      btn.classList.remove('ycf-block-btn--show');
+      return;
     }
-    // Cards are recycled as you scroll and navigate, so the label is
-    // refreshed on every scan; the click handler reads the card afresh.
-    const label = `Block ${info.name || info.id}`;
+    btn.style.transform = `translate(${Math.round(r.left + BTN_INSET)}px, ${Math.round(top)}px)`;
+    const info = getChannelInfo(hoverCard);
+    const label = `Block ${(info && (info.name || info.id)) || 'channel'}`;
     if (btn.title !== label) {
       btn.title = label;
       btn.setAttribute('aria-label', label);
     }
+    btn.classList.add('ycf-block-btn--show');
   }
+
+  function onPointerOver(e) {
+    const t = e.target;
+    if (!(t instanceof Element)) return;
+    if (t.closest(`.${BTN_CLASS}`)) return;
+    const card = outerCard(t);
+    if (card) {
+      setHoverCard(card);
+    } else if (!t.closest(PREVIEW_SELECTOR)) {
+      setHoverCard(null);
+    }
+  }
+
+  let placeQueued = false;
+  function queuePlace() {
+    if (placeQueued || !hoverCard) return;
+    placeQueued = true;
+    requestAnimationFrame(() => {
+      placeQueued = false;
+      placeFloatBtn();
+    });
+  }
+
+  document.addEventListener('pointerover', onPointerOver, true);
+  document.documentElement.addEventListener('mouseleave', () => setHoverCard(null));
+  window.addEventListener('scroll', queuePlace, { capture: true, passive: true });
+  window.addEventListener('resize', queuePlace, { passive: true });
 
   function onBlockClick(e) {
     e.preventDefault();
     e.stopPropagation();
-    const card = e.currentTarget.parentElement;
-    const info = card && getChannelInfo(card);
+    const card = hoverCard;
+    const info = card && card.isConnected && getChannelInfo(card);
     if (!info) return;
     const id = info.id || YCF.nameId(info.name);
     const name = info.name || info.id.replace(/^\/(channel\/|c\/|user\/)?/, '');
     if (!id) return;
     setHidden(card, true);
+    setHoverCard(null);
     YCF.block(id, name)
       .then(() => showToast(name, id))
       .catch((err) => {
@@ -347,7 +471,6 @@
       try {
         const info = getChannelInfo(card);
         if (info) identified++;
-        ensureButton(card, info);
         const hide = (hideShorts && isShort(card)) || !!matchBlocked(info);
         setHidden(card, hide);
         if (hide) hidden++;
@@ -355,6 +478,8 @@
         console.error('YCF: card filtering failed', err, card);
       }
     }
+    // Cards may have moved or been hidden by this scan.
+    if (hoverCard) placeFloatBtn();
     try {
       ensurePageButton();
     } catch (err) {
@@ -405,7 +530,7 @@
   const observer = new MutationObserver((mutations) => {
     for (const m of mutations) {
       const t = m.target;
-      if (t.closest && t.closest('#movie_player, .ycf-debug, .ycf-toast, .ycf-page-btn')) continue;
+      if (t.closest && t.closest('#movie_player, .ycf-debug, .ycf-toast, .ycf-page-btn, .ycf-block-btn')) continue;
       if (!m.removedNodes.length && [...m.addedNodes].every(isOwnButton)) continue;
       scheduleScan();
       return;

@@ -134,10 +134,20 @@
 
     const icon = document.createElement('div');
     icon.className = 'ycf-cover-icon';
-    icon.innerHTML =
-      '<svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true">' +
-      '<rect x="4" y="5" width="16" height="14" rx="3.5" fill="none" stroke="currentColor" stroke-width="2"/>' +
-      '<path d="M5 4l14 16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+    // Built element by element rather than with innerHTML, which pages
+    // enforcing Trusted Types block.
+    const NS = 'http://www.w3.org/2000/svg';
+    const svgEl = (tag, attrs) => {
+      const node = document.createElementNS(NS, tag);
+      for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, v);
+      return node;
+    };
+    const svg = svgEl('svg', { viewBox: '0 0 24 24', width: '28', height: '28', 'aria-hidden': 'true' });
+    svg.append(
+      svgEl('rect', { x: '4', y: '5', width: '16', height: '14', rx: '3.5', fill: 'none', stroke: 'currentColor', 'stroke-width': '2' }),
+      svgEl('path', { d: 'M5 4l14 16', stroke: 'currentColor', 'stroke-width': '2', 'stroke-linecap': 'round' })
+    );
+    icon.append(svg);
 
     const title = document.createElement('h2');
     title.id = 'ycf-cover-title';

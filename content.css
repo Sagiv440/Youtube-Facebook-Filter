@@ -2,28 +2,16 @@
   display: none !important;
 }
 
-:is(
-  ytd-rich-item-renderer,
-  ytd-video-renderer,
-  ytd-compact-video-renderer,
-  ytd-grid-video-renderer,
-  ytd-playlist-video-renderer,
-  ytd-reel-item-renderer,
-  yt-lockup-view-model,
-  ytm-shorts-lockup-view-model,
-  ytm-shorts-lockup-view-model-v2
-):has(> .ycf-block-btn) {
-  position: relative;
-}
-
-/* Block button: a small round glass button on the thumbnail's top-left
-   corner (YouTube's own hover buttons sit top-right) that widens to show
-   its label when pointed at. */
+/* Block button: one small round glass button that content.js moves onto
+   the top-left corner of the thumbnail under the pointer (YouTube's own
+   hover buttons sit top-right). It lives at the top of the page, above
+   YouTube's hover preview, and widens to show its label when pointed at.
+   Its position comes from a transform set in content.js. */
 .ycf-block-btn {
-  position: absolute;
-  top: 8px;
-  left: 8px;
-  z-index: 2000;
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 2147483000;
   display: inline-flex;
   align-items: center;
   gap: 0;
@@ -43,13 +31,20 @@
   white-space: nowrap;
   cursor: pointer;
   opacity: 0;
-  transform: translateY(-2px) scale(0.96);
+  scale: 0.92;
+  pointer-events: none;
   transition:
-    opacity 0.16s ease,
-    transform 0.16s ease,
+    opacity 0.14s ease,
+    scale 0.14s ease,
     max-width 0.22s ease,
     gap 0.22s ease,
     background-color 0.16s ease;
+}
+
+.ycf-block-btn--show {
+  opacity: 1;
+  scale: 1;
+  pointer-events: auto;
 }
 
 .ycf-block-btn svg {
@@ -59,12 +54,6 @@
 .ycf-block-label {
   opacity: 0;
   transition: opacity 0.16s ease;
-}
-
-:hover > .ycf-block-btn,
-.ycf-block-btn:focus-visible {
-  opacity: 1;
-  transform: none;
 }
 
 .ycf-block-btn:hover,

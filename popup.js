@@ -4,6 +4,9 @@ const inputEl = document.getElementById('add-input');
 const msgEl = document.getElementById('form-msg');
 const summaryEl = document.getElementById('summary');
 const filterEl = document.getElementById('filter');
+const searchEl = document.getElementById('search');
+const clearFilterEl = document.getElementById('clear-filter');
+const matchCountEl = document.getElementById('match-count');
 const emptyEl = document.getElementById('empty');
 const noResultsEl = document.getElementById('no-results');
 const hideShortsToggle = document.getElementById('hide-shorts-toggle');
@@ -34,17 +37,47 @@ function showMessage(text, kind = '') {
   msgEl.className = 'form-msg' + (kind ? ' ' + kind : '');
 }
 
+// Search ignores case, accents, spaces and punctuation ("mkbhd" finds
+// "MKBHD", "marques" finds "Marques Brownlee"), and also looks at the
+// @handle / channel address and the other names learned while browsing.
+function matches(e, q) {
+  if (!q) return true;
+  const fields = [e.name, e.id.replace(/^name:/, ''), ...e.ids, ...e.names];
+  return fields.some((f) => YCF.normalizeName(f).includes(q));
+}
+
+// The name with the searched text wrapped in <mark>, when it appears as
+// typed; otherwise plain (it matched a handle or learned name instead).
+function nameWithHighlight(name, raw) {
+  const span = document.createElement('span');
+  span.className = 'item-name';
+  span.dir = 'auto';
+  const i = raw ? name.toLowerCase().indexOf(raw.toLowerCase()) : -1;
+  if (i < 0) {
+    span.textContent = name;
+    return span;
+  }
+  const mark = document.createElement('mark');
+  mark.textContent = name.slice(i, i + raw.length);
+  span.append(name.slice(0, i), mark, name.slice(i + raw.length));
+  return span;
+}
+
 function render() {
   const n = entries.length;
   summaryEl.textContent = n === 0 ? 'No creators blocked' : `${n} creator${n === 1 ? '' : 's'} blocked`;
   emptyEl.hidden = n > 0;
-  filterEl.hidden = n < 6;
+  searchEl.hidden = n === 0;
 
-  const q = filterEl.hidden ? '' : filterEl.value.trim().toLowerCase();
+  const raw = n === 0 ? '' : filterEl.value.trim();
+  const q = YCF.normalizeName(raw);
+  clearFilterEl.hidden = !filterEl.value;
   const shown = entries
-    .filter((e) => !q || e.name.toLowerCase().includes(q) || e.id.includes(q))
+    .filter((e) => matches(e, q))
     .sort((a, b) => b.added - a.added || a.name.localeCompare(b.name));
+  matchCountEl.textContent = q && n > 0 ? `${shown.length} of ${n}` : '';
   noResultsEl.hidden = n === 0 || shown.length > 0;
+  noResultsEl.textContent = `No blocked channels match “${raw}”.`;
 
   listEl.replaceChildren(
     ...shown.map((e) => {
@@ -58,10 +91,7 @@ function render() {
 
       const text = document.createElement('span');
       text.className = 'item-text';
-      const name = document.createElement('span');
-      name.className = 'item-name';
-      name.dir = 'auto';
-      name.textContent = e.name;
+      const name = nameWithHighlight(e.name, raw);
       const sub = document.createElement('span');
       sub.className = 'item-sub';
       sub.dir = 'ltr';
@@ -111,6 +141,19 @@ formEl.addEventListener('submit', async (e) => {
 });
 
 filterEl.addEventListener('input', render);
+filterEl.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && filterEl.value) {
+    // Clear the search instead of closing the popup.
+    e.preventDefault();
+    filterEl.value = '';
+    render();
+  }
+});
+clearFilterEl.addEventListener('click', () => {
+  filterEl.value = '';
+  render();
+  filterEl.focus();
+});
 
 hideShortsToggle.addEventListener('change', () => {
   chrome.storage.sync.set({ hideShorts: hideShortsToggle.checked });

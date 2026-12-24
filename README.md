@@ -15,8 +15,8 @@ grids and playlists. It also hides YouTube Shorts and Facebook Reels.
    - on a video's page or a channel's page, click **Block** next to
      **Subscribe**. It turns into **Blocked**; click again to unblock.
 
-   A message with **Undo** confirms each block. Use the toolbar icon to see
-   or remove blocked creators, or to add one by name, `@handle` or channel
+   A message with **Undo** confirms each block. Use the toolbar icon to see,
+   search or remove blocked creators, or to add one by name, `@handle` or channel
    link.
 
 After editing the code, click the reload icon on the extension's card in

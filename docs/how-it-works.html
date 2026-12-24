@@ -1,0 +1,519 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How Creator Filter works</title>
+<meta name="claude:search" content="A visual explainer of how a Chrome extension hides chosen creators' videos and Shorts on YouTube and Reels on Facebook. Step through a simulated YouTube feed to watch the extension find, check and hide videos, then read diagrams of its parts, its re-check loop, how it reads a video box, and how it finds Reels. Coral and white, like a friendly technical guide or how-it-works page.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+  --bg:light-dark(#ffffff,#121216);
+  --ink:light-dark(#17171c,#ededf2);
+  --mute:light-dark(#5f5f6b,#a2a2ae);
+  --panel:light-dark(#f6f6f8,#1c1c22);
+  --line:light-dark(#e3e3e8,#2e2e38);
+  --ac:light-dark(#e5484d,#ff6a6f);
+  --acsoft:light-dark(rgba(229,72,77,.12),rgba(255,106,111,.16));
+  --hero:light-dark(#e5484d,#7d1f26);
+  --heroink:#fff;
+  --win:light-dark(#ffffff,#1b1b21);
+}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:24px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.6 Figtree,"Segoe UI",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{line-height:1.08;margin:0}
+h1{font-size:clamp(34px,5vw,52px);font-weight:700;letter-spacing:-.02em}
+h2{font-size:clamp(26px,3.4vw,36px);font-weight:700;letter-spacing:-.01em;margin-bottom:12px}
+h3{font-size:18px;font-weight:600}
+p{margin:0 0 12px}
+code{font:14px/1.4 ui-monospace,"Cascadia Mono",Consolas,monospace;overflow-wrap:anywhere}
+.band{padding-block:clamp(36px,5vw,72px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.lede{max-width:68ch;color:var(--mute);font-size:17px}
+figure{margin:24px 0 0}
+figcaption{color:var(--mute);font-size:15px;margin-top:10px;max-width:72ch}
+.dia{overflow-x:auto;background:var(--panel);border-radius:18px;padding:clamp(12px,2vw,24px)}
+.dia svg{display:block;width:100%;min-width:620px;height:auto;color:var(--ink);font-family:Figtree,"Segoe UI",system-ui,sans-serif}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(20px,3vw,40px);align-items:start}
+@media(max-width:860px){.two{grid-template-columns:minmax(0,1fr)}}
+section+section{border-top:1px solid var(--line)}
+
+/* hero */
+.hero{background:var(--hero);color:var(--heroink)}
+.hero .lede{color:rgba(255,255,255,.88)}
+.hero h1{margin-bottom:12px}
+.toc{display:flex;gap:8px;overflow-x:auto;margin:20px 0 28px;padding-bottom:4px}
+.toc a{flex:none;color:#fff;text-decoration:none;font-size:14.5px;font-weight:500;padding:8px 14px;border-radius:999px;background:rgba(255,255,255,.16)}
+.toc a:hover,.toc a:focus-visible{background:rgba(255,255,255,.28);outline:none}
+.sim{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:20px;align-items:start}
+@media(max-width:900px){.sim{grid-template-columns:minmax(0,1fr)}}
+
+/* mock browser */
+.win{background:var(--win);color:var(--ink);border-radius:18px;box-shadow:0 24px 60px rgba(60,0,10,.28);overflow:hidden;position:relative}
+.bar{display:flex;align-items:center;gap:10px;padding:10px 14px;background:var(--panel);border-bottom:1px solid var(--line)}
+.dots{display:flex;gap:6px}.dots i{width:10px;height:10px;border-radius:50%;background:var(--line);display:block}
+.url{flex:1;background:var(--win);border-radius:999px;padding:5px 12px;font-size:13.5px;color:var(--mute)}
+.ext{width:26px;height:26px;border-radius:8px;flex:none}
+.feed{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;padding:16px;min-height:330px;align-content:start}
+@media(max-width:560px){.feed{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.vc{position:relative;border-radius:12px;outline:2px dashed transparent;outline-offset:4px;transition:outline-color .2s}
+.th{aspect-ratio:16/9;border-radius:10px;position:relative}
+.du,.sh{position:absolute;right:6px;bottom:6px;background:rgba(0,0,0,.72);color:#fff;font-size:12px;font-weight:600;padding:1px 6px;border-radius:5px}
+.sh{left:6px;right:auto;background:#fff;color:#111}
+.ti{font-size:14px;font-weight:600;line-height:1.3;margin:8px 0 2px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.cn{font-size:13px;color:var(--mute);margin:0;display:flex;flex-wrap:wrap;gap:4px 6px;align-items:center}
+.id{display:none;font-size:12px;background:var(--acsoft);color:var(--ac);padding:1px 6px;border-radius:5px}
+.fl{display:none;position:absolute;top:8px;left:8px;background:var(--ac);color:#fff;font-size:12px;font-weight:600;padding:2px 8px;border-radius:999px}
+.bb{position:absolute;top:6px;right:6px;width:30px;height:30px;border-radius:50%;border:1px solid rgba(255,255,255,.3);background:rgba(15,15,20,.62);color:#fff;display:grid;place-items:center;cursor:pointer;padding:0}
+.bb:hover,.bb:focus-visible{background:#e5484d;outline:2px solid #fff;outline-offset:1px}
+.s1 .vc{outline-color:var(--ac)}
+.s2 .id{display:inline}
+.s3 .flag .fl{display:block}
+.s3 .flag .th{filter:grayscale(.7) brightness(.8)}
+.s4 .vc{outline-color:transparent}
+.s4 .flag{display:none}
+.status{padding:0 16px 14px;font-size:13.5px;color:var(--mute);min-height:24px}
+.toast{position:absolute;left:16px;bottom:16px;display:flex;gap:14px;align-items:center;background:rgba(24,24,30,.94);color:#f4f4f6;padding:8px 8px 8px 14px;border-radius:12px;font-size:14px;opacity:0;transform:translateY(8px);pointer-events:none;transition:opacity .2s,transform .2s}
+.toast.on{opacity:1;transform:none;pointer-events:auto}
+.toast button{border:0;border-radius:8px;background:rgba(255,255,255,.12);color:#ff8a8e;font:600 14px Figtree,sans-serif;padding:8px 12px;cursor:pointer;min-height:36px}
+
+/* side panel */
+.side{display:grid;gap:14px}
+.card{background:var(--win);color:var(--ink);border-radius:18px;padding:18px;box-shadow:0 12px 30px rgba(60,0,10,.18)}
+.steps{list-style:none;margin:0 0 12px;padding:0;display:grid;gap:4px}
+.steps button{width:100%;display:flex;gap:10px;align-items:center;text-align:left;border:0;background:transparent;color:var(--ink);font:500 15px Figtree,sans-serif;padding:8px 10px;border-radius:10px;cursor:pointer;min-height:44px}
+.steps button span{flex:none;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:var(--panel);font-size:13px;font-weight:700}
+.steps button[aria-current=step]{background:var(--acsoft)}
+.steps button[aria-current=step] span{background:var(--ac);color:#fff}
+.steps button:focus-visible{outline:2px solid var(--ac)}
+.say{font-size:15.5px;min-height:96px;margin:0}
+.nav{display:flex;gap:8px;margin-top:12px}
+.btn{flex:1;min-height:44px;border:0;border-radius:12px;font:600 15px Figtree,sans-serif;cursor:pointer;background:var(--panel);color:var(--ink)}
+.btn.pri{background:var(--ac);color:#fff}
+.btn:disabled{opacity:.4;cursor:default}
+.btn:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+.pop h3{font-size:15px;display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px;min-height:34px}
+.chip{display:inline-flex;align-items:center;gap:4px;background:var(--panel);border-radius:999px;padding:2px 4px 2px 12px;font-size:14px}
+.chip button{border:0;background:transparent;color:var(--mute);width:28px;height:28px;border-radius:50%;cursor:pointer;font-size:16px;line-height:1}
+.chip button:hover,.chip button:focus-visible{background:var(--acsoft);color:var(--ac);outline:none}
+.none{color:var(--mute);font-size:14px}
+.sw{display:flex;justify-content:space-between;align-items:center;gap:12px;font-size:15px;font-weight:500;cursor:pointer;min-height:44px;border-top:1px solid var(--line);padding-top:8px}
+.sw input{appearance:none;width:40px;height:22px;border-radius:999px;background:var(--line);position:relative;cursor:pointer;margin:0;flex:none;transition:background .18s}
+.sw input::after{content:"";position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:transform .18s}
+.sw input:checked{background:var(--ac)}.sw input:checked::after{transform:translateX(18px)}
+.sw input:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+.note{font-size:13px;color:rgba(255,255,255,.8);margin-top:12px}
+
+/* debug huds */
+.huds{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px;margin-top:20px}
+.hud{background:#18181e;color:#d7d7de;border-radius:14px;padding:16px 18px;font:14px/1.7 ui-monospace,"Cascadia Mono",Consolas,monospace;white-space:pre;overflow-x:auto}
+.hud b{color:#ff8a8e;font-weight:600}
+.hud em{font-style:normal;color:#8fe3b0}
+.hudlab{font-weight:600;margin:0 0 6px}
+
+/* file table */
+.files{display:grid;gap:0;margin-top:16px;border-top:1px solid var(--line)}
+.files div{display:grid;grid-template-columns:minmax(0,15em) minmax(0,1fr);gap:4px 20px;padding:12px 0;border-bottom:1px solid var(--line)}
+.files code{color:var(--ac);font-size:14.5px}
+@media(max-width:600px){.files div{grid-template-columns:minmax(0,1fr)}}
+.big{font-size:clamp(36px,5vw,52px);font-weight:700;color:var(--ac);line-height:1}
+
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+
+<header class="band hero">
+  <div class="wrap">
+    <h1>How Creator Filter works</h1>
+    <p class="lede">What the extension does inside YouTube and Facebook, step by step, for people who don't write web code. Start with the simulated feed below: step through it, block a creator, flip the Shorts switch.</p>
+    <nav class="toc" aria-label="Sections">
+      <a href="#parts">The parts</a>
+      <a href="#loop">The re-check loop</a>
+      <a href="#boxes">Reading a video box</a>
+      <a href="#learning">Learning names</a>
+      <a href="#facebook">Facebook Reels</a>
+      <a href="#breaks">When it breaks</a>
+      <a href="#files">The files</a>
+    </nav>
+
+    <div class="sim">
+      <div class="win" aria-label="Simulated YouTube page">
+        <div class="bar">
+          <div class="dots"><i></i><i></i><i></i></div>
+          <div class="url">youtube.com</div>
+          <svg class="ext" viewBox="0 0 26 26" aria-label="Extension icon"><rect width="26" height="26" rx="7" fill="#e5484d"/><rect x="6" y="8.5" width="14" height="9" rx="2.5" fill="#fff"/><path d="M7 6.5l12 13" stroke="#e5484d" stroke-width="3" stroke-linecap="round"/><path d="M7 6.5l12 13" stroke="#fff" stroke-width="1.4" stroke-linecap="round"/></svg>
+        </div>
+        <div id="feed" class="feed"></div>
+        <p id="status" class="status"></p>
+        <div id="toast" class="toast" role="status"><span id="toastMsg"></span><button id="undo" type="button">Undo</button></div>
+      </div>
+
+      <div class="side">
+        <div class="card">
+          <ol id="steps" class="steps"></ol>
+          <p id="say" class="say" aria-live="polite"></p>
+          <div class="nav">
+            <button id="prev" class="btn" type="button">Back</button>
+            <button id="next" class="btn pri" type="button">Next step</button>
+          </div>
+        </div>
+        <div class="card pop">
+          <h3><svg width="20" height="20" viewBox="0 0 26 26" aria-hidden="true"><rect width="26" height="26" rx="7" fill="#e5484d"/><rect x="6" y="8.5" width="14" height="9" rx="2.5" fill="#fff"/></svg>Your blocklist (the popup)</h3>
+          <div id="chips" class="chips"></div>
+          <label class="sw" for="sw">Hide YouTube Shorts<input id="sw" type="checkbox" role="switch" checked></label>
+        </div>
+      </div>
+    </div>
+    <p class="note">The videos and channels in this simulation are made up.</p>
+  </div>
+</header>
+
+<main>
+<section id="parts" class="band"><div class="wrap">
+  <h2>Five parts, one shared list</h2>
+  <p class="lede">Chrome lets an extension put its own code into the pages of the sites it names. Each part has one job, and they never talk to each other directly. They all go through one saved list that Chrome keeps for the extension.</p>
+  <figure>
+    <div class="dia">
+      <svg viewBox="0 0 760 340" role="img" aria-label="The popup, the YouTube worker and the Facebook worker all read and write one saved list inside Chrome. Chrome notifies every part when the list changes. The manifest tells Chrome which files to put into which site.">
+        <defs>
+          <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker>
+          <marker id="arA" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--ac)"/></marker>
+        </defs>
+        <rect x="6" y="6" width="748" height="328" rx="20" fill="none" stroke="currentColor" stroke-opacity=".25" stroke-width="1.5" stroke-dasharray="6 6"/>
+        <text x="26" y="34" font-size="13" font-weight="600" fill="currentColor" fill-opacity=".6">Inside Chrome</text>
+
+        <rect x="300" y="22" width="160" height="62" rx="12" fill="var(--bg)" stroke="currentColor" stroke-opacity=".35"/>
+        <text x="380" y="48" text-anchor="middle" font-size="14" font-weight="600" fill="currentColor">manifest.json</text>
+        <text x="380" y="68" text-anchor="middle" font-size="12" fill="currentColor" fill-opacity=".7">the ID card</text>
+
+        <rect x="40" y="140" width="190" height="92" rx="14" fill="var(--bg)" stroke="currentColor" stroke-opacity=".35"/>
+        <text x="135" y="174" text-anchor="middle" font-size="14" font-weight="600" fill="currentColor">Popup</text>
+        <text x="135" y="194" text-anchor="middle" font-size="12" fill="currentColor" fill-opacity=".7">opens from the toolbar</text>
+        <text x="135" y="212" text-anchor="middle" font-size="12" fill="currentColor" fill-opacity=".7">list, Block, switches</text>
+
+        <rect x="300" y="110" width="160" height="150" rx="16" fill="var(--acsoft)" stroke="var(--ac)" stroke-width="2"/>
+        <text x="380" y="160" text-anchor="middle" font-size="14" font-weight="700" fill="currentColor">Saved list</text>
+        <text x="380" y="182" text-anchor="middle" font-size="12" fill="currentColor" fill-opacity=".75">blocked creators</text>
+        <text x="380" y="199" text-anchor="middle" font-size="12" fill="currentColor" fill-opacity=".75">+ the switches</text>
+        <text x="380" y="228" text-anchor="middle" font-size="12" fill="currentColor" fill-opacity=".75">synced to your other</text>
+        <text x="380" y="244" text-anchor="middle" font-size="12" fill="currentColor" fill-opacity=".75">computers</text>
+
+        <rect x="512" y="22" width="226" height="300" rx="16" fill="none" stroke="currentColor" stroke-opacity=".3"/>
+        <text x="625" y="46" text-anchor="middle" font-size="13" font-weight="600" fill="currentColor" fill-opacity=".6">Sites you visit</text>
+        <rect x="528" y="62" width="194" height="112" rx="12" fill="var(--bg)" stroke="currentColor" stroke-opacity=".35"/>
+        <text x="625" y="96" text-anchor="middle" font-size="14" font-weight="600" fill="currentColor">YouTube tab</text>
+        <text x="625" y="118" text-anchor="middle" font-size="12" fill="currentColor" fill-opacity=".7">worker: content.js</text>
+        <text x="625" y="136" text-anchor="middle" font-size="12" fill="currentColor" fill-opacity=".7">hides creators + Shorts</text>
+        <text x="625" y="154" text-anchor="middle" font-size="12" fill="currentColor" fill-opacity=".7">adds block buttons</text>
+        <rect x="528" y="196" width="194" height="112" rx="12" fill="var(--bg)" stroke="currentColor" stroke-opacity=".35"/>
+        <text x="625" y="232" text-anchor="middle" font-size="14" font-weight="600" fill="currentColor">Facebook tab</text>
+        <text x="625" y="254" text-anchor="middle" font-size="12" fill="currentColor" fill-opacity=".7">worker: facebook.js</text>
+        <text x="625" y="272" text-anchor="middle" font-size="12" fill="currentColor" fill-opacity=".7">hides Reels</text>
+
+        <line x1="460" y1="53" x2="510" y2="53" stroke="currentColor" stroke-opacity=".6" stroke-dasharray="4 4" marker-end="url(#ar)"/>
+        <text x="485" y="72" text-anchor="middle" font-size="11" fill="currentColor" fill-opacity=".7">injects</text>
+
+        <line x1="232" y1="186" x2="298" y2="186" stroke="currentColor" stroke-width="1.6" marker-start="url(#ar)" marker-end="url(#ar)"/>
+        <text x="265" y="176" text-anchor="middle" font-size="11" fill="currentColor">reads</text>
+        <text x="265" y="206" text-anchor="middle" font-size="11" fill="currentColor">& saves</text>
+
+        <line x1="462" y1="128" x2="526" y2="104" stroke="var(--ac)" stroke-width="1.8" marker-end="url(#arA)"/>
+        <text x="492" y="104" text-anchor="middle" font-size="11" fill="var(--ac)">notifies</text>
+        <line x1="526" y1="148" x2="462" y2="160" stroke="currentColor" stroke-width="1.6" marker-end="url(#ar)"/>
+        <text x="494" y="172" text-anchor="middle" font-size="11" fill="currentColor">saves</text>
+        <line x1="462" y1="236" x2="526" y2="250" stroke="var(--ac)" stroke-width="1.8" marker-end="url(#arA)"/>
+        <text x="492" y="232" text-anchor="middle" font-size="11" fill="var(--ac)">notifies</text>
+      </svg>
+    </div>
+    <figcaption>Whenever any part saves a change, Chrome notifies every running part (red arrows). That's why blocking someone in one tab hides them in your other tabs at once, and why a switch in the popup works immediately. The YouTube worker also saves, because its block button adds creators.</figcaption>
+  </figure>
+</div></section>
+
+<section id="loop" class="band"><div class="wrap">
+  <h2>It re-checks the page every time it changes</h2>
+  <p class="lede">YouTube and Facebook never load a fresh page as you browse. They keep one page open and swap videos in and out of it as you scroll and click. So checking once isn't enough: the worker asks Chrome to tell it whenever the page changes, and checks again.</p>
+  <figure>
+    <div class="dia">
+      <svg viewBox="0 0 760 190" role="img" aria-label="A loop: the page changes, the watcher notices, the worker waits 0.2 seconds, then scans and hides, and the loop repeats on every scroll or click.">
+        <defs><marker id="ar2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+        <g font-size="14" fill="currentColor" text-anchor="middle">
+          <rect x="20" y="30" width="160" height="72" rx="14" fill="var(--bg)" stroke="currentColor" stroke-opacity=".35"/>
+          <text x="100" y="62" font-weight="600">Page changes</text><text x="100" y="82" font-size="12" fill-opacity=".7">new videos scroll in</text>
+          <rect x="210" y="30" width="160" height="72" rx="14" fill="var(--bg)" stroke="currentColor" stroke-opacity=".35"/>
+          <text x="290" y="62" font-weight="600">Watcher notices</text><text x="290" y="82" font-size="12" fill-opacity=".7">Chrome's "observer"</text>
+          <rect x="400" y="30" width="160" height="72" rx="14" fill="var(--bg)" stroke="currentColor" stroke-opacity=".35"/>
+          <text x="480" y="62" font-weight="600">Waits 0.2 s</text><text x="480" y="82" font-size="12" fill-opacity=".7">lets the page settle</text>
+          <rect x="590" y="30" width="150" height="72" rx="14" fill="var(--acsoft)" stroke="var(--ac)" stroke-width="2"/>
+          <text x="665" y="62" font-weight="700">Scan & hide</text><text x="665" y="82" font-size="12" fill-opacity=".75">the steps above</text>
+        </g>
+        <g stroke="currentColor" stroke-width="1.6" fill="none">
+          <line x1="180" y1="66" x2="206" y2="66" marker-end="url(#ar2)"/>
+          <line x1="370" y1="66" x2="396" y2="66" marker-end="url(#ar2)"/>
+          <line x1="560" y1="66" x2="586" y2="66" marker-end="url(#ar2)"/>
+          <path d="M665 102V150H100V106" marker-end="url(#ar2)"/>
+        </g>
+        <text x="382" y="172" text-anchor="middle" font-size="12.5" fill="currentColor" fill-opacity=".75">repeats on every scroll, click or new video</text>
+      </svg>
+    </div>
+    <figcaption>The short wait matters: a page can change hundreds of times in a second while it loads. Waiting until things calm down means one scan instead of hundreds. Changes inside the video player (the clock, captions) are ignored, because they can't add videos.</figcaption>
+  </figure>
+</div></section>
+
+<section id="boxes" class="band"><div class="wrap">
+  <h2>A video is a box of smaller boxes</h2>
+  <p class="lede">Your browser turns every page into nested boxes, called elements. Each video in the feed is one box holding a thumbnail, a title and a channel name. The channel name is usually a link to the channel's address, and that address is what the worker compares with your list.</p>
+  <figure>
+    <div class="dia">
+      <svg viewBox="0 0 760 260" role="img" aria-label="Inside a video box, the worker reads the channel link. If that channel is on your list, it tags the box, and a style rule makes tagged boxes disappear.">
+        <defs><marker id="ar3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+        <rect x="20" y="16" width="330" height="228" rx="16" fill="var(--bg)" stroke="currentColor" stroke-opacity=".4" stroke-width="1.5"/>
+        <text x="38" y="40" font-size="13" font-weight="600" fill="currentColor">Video box</text>
+        <rect x="38" y="52" width="294" height="96" rx="10" fill="currentColor" fill-opacity=".1"/>
+        <text x="185" y="105" text-anchor="middle" font-size="13" fill="currentColor" fill-opacity=".7">thumbnail picture</text>
+        <rect x="38" y="158" width="294" height="30" rx="8" fill="currentColor" fill-opacity=".06"/>
+        <text x="52" y="178" font-size="13" fill="currentColor" fill-opacity=".8">title: "I tested every budget phone"</text>
+        <rect x="38" y="196" width="294" height="34" rx="8" fill="var(--acsoft)" stroke="var(--ac)" stroke-width="1.8"/>
+        <text x="52" y="218" font-size="13" fill="currentColor">channel link → <tspan font-weight="700">/@mkbhd</tspan></text>
+
+        <line x1="334" y1="213" x2="404" y2="213" stroke="currentColor" stroke-width="1.6" marker-end="url(#ar3)"/>
+        <text x="369" y="204" text-anchor="middle" font-size="11" fill="currentColor">reads</text>
+        <rect x="408" y="180" width="150" height="66" rx="12" fill="var(--bg)" stroke="currentColor" stroke-opacity=".35"/>
+        <text x="483" y="206" text-anchor="middle" font-size="13" font-weight="600" fill="currentColor">On your list?</text>
+        <text x="483" y="226" text-anchor="middle" font-size="12" fill="currentColor" fill-opacity=".7">or a Short?</text>
+        <line x1="558" y1="213" x2="596" y2="213" stroke="currentColor" stroke-width="1.6" marker-end="url(#ar3)"/>
+        <text x="577" y="204" text-anchor="middle" font-size="11" fill="currentColor">yes</text>
+        <rect x="600" y="180" width="144" height="66" rx="12" fill="var(--bg)" stroke="var(--ac)" stroke-width="1.8"/>
+        <text x="672" y="206" text-anchor="middle" font-size="13" font-weight="600" fill="currentColor">Tag the box</text>
+        <text x="672" y="226" text-anchor="middle" font-size="12" fill="currentColor" fill-opacity=".7">"hidden"</text>
+
+        <line x1="672" y1="178" x2="672" y2="122" stroke="currentColor" stroke-width="1.6" marker-end="url(#ar3)"/>
+        <rect x="560" y="30" width="184" height="88" rx="12" fill="var(--bg)" stroke="currentColor" stroke-opacity=".35"/>
+        <text x="652" y="58" text-anchor="middle" font-size="13" font-weight="600" fill="currentColor">Style rule (CSS)</text>
+        <text x="652" y="80" text-anchor="middle" font-size="12" fill="currentColor" fill-opacity=".75">"anything tagged hidden:</text>
+        <text x="652" y="97" text-anchor="middle" font-size="12" fill="currentColor" fill-opacity=".75">don't draw it"</text>
+        <line x1="558" y1="74" x2="354" y2="74" stroke="var(--ac)" stroke-width="1.8" stroke-dasharray="5 4" marker-end="url(#ar3)"/>
+        <text x="456" y="64" text-anchor="middle" font-size="12" fill="var(--ac)" font-weight="600">box disappears</text>
+      </svg>
+    </div>
+    <figcaption>Nothing is deleted or blocked from downloading. The video is still in the page; it just isn't drawn, and the videos around it close the gap. Turning a creator or the Shorts switch off removes the tag, and the video comes back.</figcaption>
+  </figure>
+</div></section>
+
+<section id="learning" class="band"><div class="wrap">
+  <h2>It learns the other names a channel goes by</h2>
+  <p class="lede">YouTube points to one channel in different ways: a handle like <code>@mkbhd</code>, a code like <code>channel/UC…</code>, or, in the sidebar next to a video, only the name "Marques Brownlee" with no link at all. A list that knows only one form would miss the others.</p>
+  <figure>
+    <div class="dia">
+      <svg viewBox="0 0 560 250" style="max-width:820px;margin:0 auto" role="img" aria-label="A home feed card shows both the handle and the name. It matches the blocked handle, so the worker saves the name too. A sidebar card that shows only the name then matches and is hidden.">
+        <defs><marker id="ar4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker>
+        <marker id="ar4a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--ac)"/></marker></defs>
+        <rect x="20" y="20" width="230" height="86" rx="14" fill="var(--bg)" stroke="currentColor" stroke-opacity=".35"/>
+        <text x="36" y="46" font-size="12" font-weight="600" fill="currentColor" fill-opacity=".6">Home feed card</text>
+        <text x="36" y="70" font-size="13" fill="currentColor">link: <tspan font-weight="700">/@mkbhd</tspan></text>
+        <text x="36" y="92" font-size="13" fill="currentColor">name: <tspan font-weight="700">Marques Brownlee</tspan></text>
+
+        <rect x="20" y="146" width="230" height="86" rx="14" fill="var(--bg)" stroke="currentColor" stroke-opacity=".35"/>
+        <text x="36" y="172" font-size="12" font-weight="600" fill="currentColor" fill-opacity=".6">Sidebar card <tspan fill="var(--ac)" fill-opacity="1">→ hidden</tspan></text>
+        <text x="36" y="196" font-size="13" fill="currentColor" fill-opacity=".6">link: none</text>
+        <text x="36" y="218" font-size="13" fill="currentColor">name: <tspan font-weight="700">Marques Brownlee</tspan></text>
+
+        <rect x="330" y="36" width="210" height="180" rx="16" fill="var(--acsoft)" stroke="var(--ac)" stroke-width="2"/>
+        <text x="435" y="66" text-anchor="middle" font-size="14" font-weight="700" fill="currentColor">Blocked: MKBHD</text>
+        <text x="348" y="100" font-size="12.5" fill="currentColor">blocked as  <tspan font-weight="700">/@mkbhd</tspan></text>
+        <text x="348" y="128" font-size="12.5" fill="var(--ac)" font-weight="600">+ learned  Marques Brownlee</text>
+        <text x="348" y="156" font-size="12.5" fill="currentColor" fill-opacity=".7">+ learned  channel/UC…</text>
+        <text x="348" y="184" font-size="12" fill="currentColor" fill-opacity=".6">up to 6 of each</text>
+
+        <path d="M252 62H328" stroke="currentColor" stroke-width="1.6" fill="none" marker-end="url(#ar4)"/>
+        <text x="290" y="52" text-anchor="middle" font-size="11" fill="currentColor">matches</text>
+        <path d="M252 86C290 86 300 122 326 124" stroke="var(--ac)" stroke-width="1.8" fill="none" stroke-dasharray="5 4" marker-end="url(#ar4a)"/>
+        <text x="282" y="140" text-anchor="middle" font-size="11" fill="var(--ac)">saves name</text>
+        <path d="M328 160C296 168 288 196 254 196" stroke="var(--ac)" stroke-width="1.8" fill="none" marker-end="url(#ar4a)"/>
+        <text x="300" y="214" text-anchor="middle" font-size="11" fill="var(--ac)">now matches</text>
+
+      </svg>
+    </div>
+    <figcaption>When a card matches a blocked creator, any form of their identity the list hasn't seen yet is saved with them. One home feed card that shows both the handle and the name is enough for the sidebar to start hiding them too.</figcaption>
+  </figure>
+</div></section>
+
+<section id="facebook" class="band"><div class="wrap">
+  <h2>On Facebook it follows the Reel links</h2>
+  <div class="two">
+    <div>
+      <p class="lede">Facebook scrambles the internal names of its boxes with every update, so the worker can't look for "the Reel box". What stays the same is the address of a Reel, which always contains <code>/reel/</code>.</p>
+      <p>So the worker finds every link to a Reel and climbs up the nested boxes from it until it reaches something it recognizes: a post in the feed, a comment, or a menu item. It recognizes these by accessibility labels, which Facebook has to keep stable for screen readers used by blind people.</p>
+      <p>A shelf holding two or more Reels is hidden whole, heading included. If you open a Reel directly, a cover appears instead and the video is paused, with buttons to go back to your feed or watch that one anyway.</p>
+    </div>
+    <figure style="margin:0">
+      <div class="dia">
+        <svg viewBox="0 0 560 300" role="img" aria-label="From a Reel link in a post, the worker climbs up to the post and hides it. From a Reel link in a comment, it stops at the comment and hides only that.">
+          <defs><marker id="ar5" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--ac)"/></marker></defs>
+          <text x="20" y="22" font-size="12.5" font-weight="600" fill="currentColor" fill-opacity=".6">Reel posted</text>
+          <text x="300" y="22" font-size="12.5" font-weight="600" fill="currentColor" fill-opacity=".6">Reel in a comment</text>
+          <g font-size="13" text-anchor="middle" fill="currentColor">
+            <rect x="20" y="36" width="190" height="40" rx="10" fill="var(--bg)" stroke="currentColor" stroke-opacity=".35"/><text x="115" y="61">News feed</text>
+            <rect x="20" y="100" width="190" height="40" rx="10" fill="var(--acsoft)" stroke="var(--ac)" stroke-width="2"/><text x="115" y="125" font-weight="700">Post → hidden</text>
+            <rect x="20" y="164" width="190" height="40" rx="10" fill="var(--bg)" stroke="currentColor" stroke-opacity=".35"/><text x="115" y="189">Post content</text>
+            <rect x="20" y="228" width="190" height="40" rx="10" fill="var(--bg)" stroke="var(--ac)" stroke-dasharray="4 3"/><text x="115" y="253">link to /reel/123</text>
+
+            <rect x="300" y="36" width="190" height="40" rx="10" fill="var(--bg)" stroke="currentColor" stroke-opacity=".35"/><text x="395" y="61">Post (stays)</text>
+            <rect x="300" y="100" width="190" height="40" rx="10" fill="var(--bg)" stroke="currentColor" stroke-opacity=".35"/><text x="395" y="125">Comment list</text>
+            <rect x="300" y="164" width="190" height="40" rx="10" fill="var(--acsoft)" stroke="var(--ac)" stroke-width="2"/><text x="395" y="189" font-weight="700">Comment → hidden</text>
+            <rect x="300" y="228" width="190" height="40" rx="10" fill="var(--bg)" stroke="var(--ac)" stroke-dasharray="4 3"/><text x="395" y="253">link to /reel/999</text>
+          </g>
+          <g stroke="currentColor" stroke-opacity=".35" stroke-width="1.5">
+            <line x1="115" y1="76" x2="115" y2="100"/><line x1="115" y1="140" x2="115" y2="164"/><line x1="115" y1="204" x2="115" y2="228"/>
+            <line x1="395" y1="76" x2="395" y2="100"/><line x1="395" y1="140" x2="395" y2="164"/><line x1="395" y1="204" x2="395" y2="228"/>
+          </g>
+          <path d="M212 248C250 248 250 122 214 120" stroke="var(--ac)" stroke-width="1.8" fill="none" marker-end="url(#ar5)"/>
+          <text x="256" y="190" font-size="11" fill="var(--ac)" font-weight="600" text-anchor="middle">climbs</text>
+          <path d="M492 248C528 248 528 186 494 184" stroke="var(--ac)" stroke-width="1.8" fill="none" marker-end="url(#ar5)"/>
+          <text x="532" y="222" font-size="11" fill="var(--ac)" font-weight="600" text-anchor="middle">climbs</text>
+        </svg>
+      </div>
+      <figcaption>The climb stops at the nearest box that makes sense to hide, so a Reel shared in a comment hides only that comment, not the friend's post.</figcaption>
+    </figure>
+  </div>
+</div></section>
+
+<section id="breaks" class="band"><div class="wrap">
+  <h2>When a site redesigns, the counts show it</h2>
+  <p class="lede">The workers depend on recognizing each site's boxes. When YouTube or Facebook changes its layout, the boxes can get new names and the worker stops finding them. Nothing crashes; things simply stop being hidden. The debug overlay (a switch in the popup) shows how many boxes the YouTube worker found and understood.</p>
+  <div class="huds">
+    <div><p class="hudlab">Working normally</p>
+<div class="hud">Creator Filter
+cards on page   48
+with channel    <em>47</em>
+hidden          6
+blocked rules   12
+hide Shorts     on</div></div>
+    <div><p class="hudlab">After a YouTube redesign</p>
+<div class="hud">Creator Filter
+cards on page   48
+with channel    <b>3</b>
+hidden          0
+blocked rules   12
+hide Shorts     on</div></div>
+  </div>
+  <p style="margin-top:16px;max-width:72ch">If "with channel" drops far below "cards on page", the worker sees the videos but can't find their channel. The fix is to update the short list of box names at the top of <code>content.js</code> (or <code>facebook.js</code> for Reels). These numbers are examples.</p>
+</div></section>
+
+<section id="files" class="band"><div class="wrap">
+  <h2>Where each part lives</h2>
+  <p class="lede">HTML files hold structure, CSS files hold looks, and JavaScript files (.js) hold behaviour.</p>
+  <div class="files">
+    <div><code>manifest.json</code><span>The ID card: name, icon, which sites the extension may touch, and which files Chrome puts into each site.</span></div>
+    <div><code>content.js · content.css</code><span>The YouTube worker: finds video boxes, hides blocked creators and Shorts, adds the round block button and the Undo message.</span></div>
+    <div><code>facebook.js · facebook.css</code><span>The Facebook worker: finds Reel links, hides the posts, shelves, comments and menu items holding them, and draws the cover on Reel pages.</span></div>
+    <div><code>popup.html · .css · .js</code><span>The window that opens from the toolbar icon: your list, the Block field and the switches. It only changes the saved list; the workers react.</span></div>
+    <div><code>shared.js</code><span>Tools the others share: saving and loading the list, turning what you type into a creator entry, and comparing names.</span></div>
+    <div><code>icons/</code><span>The toolbar and extensions-page icon, in four sizes.</span></div>
+  </div>
+</div></section>
+</main>
+
+<script>
+{
+  const cards = [
+    { t: 'I tested every budget phone of the year', n: 'Marques Brownlee', h: '@mkbhd', g: ['#2f6bed', '#16a6c9'], d: '18:42' },
+    { t: 'Top 10 shocking moments caught on camera', n: 'Clickbait Daily', h: '@clickbaitdaily', g: ['#f97316', '#e11d48'], d: '11:07' },
+    { t: 'Wait for the ending', n: 'Prank Masters', h: '@prankmasters', g: ['#e11d74', '#f59e0b'], s: 1 },
+    { t: 'Sourdough from scratch in 24 hours', n: 'Bake With Noa', h: '@bakewithnoa', g: ['#c2410c', '#f2b33d'], d: '22:15' },
+    { t: 'Reacting to people reacting', n: 'Reaction Central', h: '@reactioncentral', g: ['#0e7490', '#38bdf8'], d: '31:50' },
+    { t: 'Rust explained in 100 seconds', n: 'Code Garden', h: '@codegarden', g: ['#0f766e', '#34d399'], d: '2:14' }
+  ];
+  const steps = [
+    ['YouTube sends the page', 'Your browser receives YouTube’s page and draws it. Every video is here, including ones from creators you blocked. The extension hasn’t touched anything yet.'],
+    ['Find every video box', 'The YouTube worker searches the page for video boxes (outlined). YouTube uses several kinds of box, and the list of their names sits at the top of content.js.'],
+    ['Read each channel', 'Inside each box it looks for the channel link and reads its address, such as /@mkbhd. If a box has no link, it reads the channel name instead.'],
+    ['Check your list', 'Each channel is compared with your blocklist, and Shorts are flagged while the Shorts switch is on. Flagged boxes get an invisible “hidden” tag.'],
+    ['Hide the tagged boxes', 'One style rule says tagged boxes aren’t drawn, so they vanish and the rest close the gap. Try the round button on a video, remove a creator from the list, or flip the switch.']
+  ];
+  const nameOf = Object.fromEntries(cards.map((c) => [c.h, c.n]));
+  const icon = '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M6 6l12 12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+  const $ = (id) => document.getElementById(id);
+  const feed = $('feed'), stepsEl = $('steps'), say = $('say'), chips = $('chips'), sw = $('sw'), toast = $('toast');
+  let state = { step: 0, list: ['@clickbaitdaily', '@reactioncentral'], shorts: true };
+  let lastBlocked = null, toastTimer = null;
+
+  const flag = (c) => (state.list.includes(c.h) ? 'On your list' : state.shorts && c.s ? 'Short' : '');
+
+  function render() {
+    feed.className = 'feed ' + [1, 2, 3, 4].filter((n) => n <= state.step).map((n) => 's' + n).join(' ');
+    feed.innerHTML = cards.map((c, i) => {
+      const f = flag(c);
+      return `<article class="vc${f ? ' flag' : ''}">
+        <div class="th" style="background:linear-gradient(135deg,${c.g[0]},${c.g[1]})">${c.s ? '<span class="sh">Short</span>' : `<span class="du">${c.d}</span>`}</div>
+        <span class="fl">${f}</span>
+        <button class="bb" type="button" data-i="${i}" aria-label="Block ${c.n}" title="Block ${c.n}">${icon}</button>
+        <p class="ti">${c.t}</p>
+        <p class="cn"><span>${c.n}</span><code class="id">${c.h}</code></p>
+      </article>`;
+    }).join('');
+    const hiddenCount = cards.filter(flag).length;
+    $('status').textContent = state.step >= 4
+      ? `${hiddenCount} of ${cards.length} videos hidden`
+      : state.step === 3 ? `${hiddenCount} videos tagged “hidden”` : `Step ${state.step + 1} of 5`;
+    stepsEl.innerHTML = steps.map((s, i) =>
+      `<li><button type="button" data-s="${i}"${i === state.step ? ' aria-current="step"' : ''}><span>${i + 1}</span>${s[0]}</button></li>`).join('');
+    say.textContent = steps[state.step][1];
+    $('prev').disabled = state.step === 0;
+    $('next').disabled = state.step === steps.length - 1;
+    chips.innerHTML = state.list.length
+      ? state.list.map((h) => `<span class="chip">${nameOf[h] || h}<button type="button" data-h="${h}" aria-label="Unblock ${nameOf[h] || h}">×</button></span>`).join('')
+      : '<span class="none">Nobody blocked. Use the round button on a video.</span>';
+    sw.checked = state.shorts;
+  }
+
+  function go(n) { state.step = Math.max(0, Math.min(steps.length - 1, n)); render(); }
+
+  function showToast(h) {
+    lastBlocked = h;
+    $('toastMsg').textContent = `Blocked ${nameOf[h]}`;
+    toast.classList.add('on');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toast.classList.remove('on'), 4500);
+  }
+
+  feed.addEventListener('click', (e) => {
+    const b = e.target.closest('.bb');
+    if (!b) return;
+    const c = cards[+b.dataset.i];
+    if (!state.list.includes(c.h)) state.list.push(c.h);
+    state.step = 4;
+    render();
+    showToast(c.h);
+  });
+  stepsEl.addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) go(+b.dataset.s); });
+  chips.addEventListener('click', (e) => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    state.list = state.list.filter((h) => h !== b.dataset.h);
+    render();
+  });
+  $('undo').addEventListener('click', () => {
+    state.list = state.list.filter((h) => h !== lastBlocked);
+    toast.classList.remove('on');
+    render();
+  });
+  sw.addEventListener('change', () => { state.shorts = sw.checked; render(); });
+  $('prev').addEventListener('click', () => go(state.step - 1));
+  $('next').addEventListener('click', () => go(state.step + 1));
+
+  const start = (d) => {
+    if (d && Array.isArray(d.list)) state = { step: d.step | 0, list: d.list.filter((h) => h in nameOf), shorts: d.shorts !== false };
+    render();
+  };
+  window.claude?.hot?.snapshot?.(() => state);
+  window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
+}
+</script>
+</body>
+</html>
