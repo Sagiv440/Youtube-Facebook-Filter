@@ -1,32 +1,67 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
 <meta charset="utf-8" />
-<title>YouTube Creator Filter</title>
+<meta name="color-scheme" content="light dark" />
+<title>Creator Filter</title>
 <link rel="stylesheet" href="popup.css" />
 </head>
 <body>
-  <header>
-    <h1>YouTube Creator Filter</h1>
+  <header class="top">
+    <img class="logo" src="icons/icon48.png" alt="" width="36" height="36" />
+    <div class="top-text">
+      <h1>Creator Filter</h1>
+      <p id="summary" class="summary">Loading…</p>
+    </div>
   </header>
-  <label class="toggle-row">
-    <input type="checkbox" id="hide-shorts-toggle" />
-    Hide all Shorts
-  </label>
-  <label class="toggle-row">
-    <input type="checkbox" id="show-debug-toggle" />
-    Show debug overlay
-  </label>
-  <hr />
-  <h2>Blocked Creators</h2>
-  <form id="add-form">
-    <input id="add-input" type="text" placeholder="@handle or channel URL" autocomplete="off" />
-    <button type="submit">Block</button>
+
+  <form id="add-form" class="add" autocomplete="off">
+    <svg class="add-icon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+      <circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2" />
+      <path d="M6 6l12 12" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+    </svg>
+    <input id="add-input" type="text" placeholder="Name, @handle or channel link" aria-label="Creator to block" />
+    <button type="submit" class="btn-primary">Block</button>
   </form>
-  <p id="empty-state" class="empty-state">
-    No creators blocked yet. Add one above, or click the 🚫 button that appears when you hover a video in your feed.
-  </p>
-  <ul id="list"></ul>
+  <p id="form-msg" class="form-msg" aria-live="polite"></p>
+
+  <section class="panel">
+    <div class="panel-head">
+      <h2>Blocked</h2>
+      <input id="filter" class="filter" type="search" placeholder="Search" aria-label="Search blocked creators" hidden />
+    </div>
+    <ul id="list" class="list"></ul>
+    <div id="empty" class="empty" hidden>
+      <div class="empty-art" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="26" height="26">
+          <path d="M4 7.5A2.5 2.5 0 0 1 6.5 5h11A2.5 2.5 0 0 1 20 7.5v9a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 16.5z" fill="none" stroke="currentColor" stroke-width="1.8" />
+          <path d="M10.5 9.5v5l4-2.5z" fill="currentColor" />
+        </svg>
+      </div>
+      <p class="empty-title">Your feed is unfiltered</p>
+      <p class="empty-text">Add a creator above, or point at any video on YouTube and click the round block button on its thumbnail.</p>
+    </div>
+    <p id="no-results" class="no-results" hidden>No matches.</p>
+  </section>
+
+  <section class="panel settings">
+    <label class="setting">
+      <span class="setting-text">
+        <span class="setting-title">Hide Shorts</span>
+        <span class="setting-desc">Removes Shorts from feeds, search and the sidebar. Shorts links open as regular videos.</span>
+      </span>
+      <input id="hide-shorts-toggle" class="switch" type="checkbox" role="switch" />
+    </label>
+    <label class="setting">
+      <span class="setting-text">
+        <span class="setting-title">Debug overlay</span>
+        <span class="setting-desc">Shows what the filter found on the page.</span>
+      </span>
+      <input id="show-debug-toggle" class="switch" type="checkbox" role="switch" />
+    </label>
+  </section>
+
+  <script src="shared.js"></script>
   <script src="popup.js"></script>
 </body>
 </html>
