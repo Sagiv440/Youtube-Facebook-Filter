@@ -19,7 +19,7 @@ After editing the code, click the reload icon on the extension's card in
 
 ## Settings
 
-- **Hide Shorts** (on by default): removes Shorts shelves, Shorts cards, the
+- **Hide YouTube Shorts** (on by default): removes Shorts shelves, Shorts cards, the
   Shorts sidebar link and the Shorts tab on channel pages. Opening a
   `/shorts/…` link loads it as a regular video instead.
 - **Hide Facebook Reels** (on by default): removes Reels posts and "Reels and
