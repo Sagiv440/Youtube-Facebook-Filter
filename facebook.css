@@ -1,0 +1,102 @@
+[data-ycf-hidden="1"] {
+  display: none !important;
+}
+
+/* Cover shown instead of a Reel opened directly. */
+.ycf-cover {
+  position: fixed;
+  inset: 0;
+  z-index: 2147483647;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: rgba(12, 12, 16, 0.72);
+  -webkit-backdrop-filter: blur(18px) saturate(1.2);
+  backdrop-filter: blur(18px) saturate(1.2);
+  font: 400 15px/1.45 "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, Helvetica, Arial, sans-serif;
+  animation: ycf-fade 0.2s ease;
+}
+
+.ycf-cover-card {
+  width: min(380px, 100%);
+  padding: 28px 28px 24px;
+  border-radius: 22px;
+  background: #1b1b21;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+  color: #ededf2;
+  text-align: center;
+}
+
+.ycf-cover-icon {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  margin: 0 auto 14px;
+  border-radius: 18px;
+  background: rgba(255, 95, 100, 0.14);
+  color: #ff5f64;
+}
+
+.ycf-cover h2 {
+  margin: 0 0 6px;
+  color: inherit;
+  font-size: 19px;
+  font-weight: 650;
+}
+
+.ycf-cover p {
+  margin: 0 0 20px;
+  color: #a4a4b0;
+}
+
+.ycf-cover-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.ycf-cover button {
+  padding: 11px 16px;
+  border: none;
+  border-radius: 12px;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.ycf-cover-primary {
+  background: #e5484d;
+  color: #fff;
+}
+
+.ycf-cover-primary:hover {
+  background: #d43a40;
+}
+
+.ycf-cover-secondary {
+  background: rgba(255, 255, 255, 0.08);
+  color: #d7d7de;
+}
+
+.ycf-cover-secondary:hover {
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.ycf-cover button:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+
+@keyframes ycf-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ycf-cover {
+    animation: none;
+  }
+}

@@ -15,7 +15,7 @@
 var YCF = (() => {
   const PREFIX = 'bc:';
   const MAX_ALIASES = 6;
-  const DEFAULT_SETTINGS = { hideShorts: true, showDebug: false };
+  const DEFAULT_SETTINGS = { hideShorts: true, hideReels: true, showDebug: false };
 
   // Letters and digits in any script. The old version kept only a-z0-9, so
   // names written in e.g. Hebrew, Arabic or Japanese normalized to "" and

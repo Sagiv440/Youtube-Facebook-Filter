@@ -2,7 +2,7 @@
 
 A Chrome extension that hides videos from creators you choose anywhere on
 YouTube: the home feed, search results, the sidebar next to a video, channel
-grids and playlists. It can also hide Shorts.
+grids and playlists. It also hides YouTube Shorts and Facebook Reels.
 
 ## Install (unpacked)
 
@@ -22,7 +22,11 @@ After editing the code, click the reload icon on the extension's card in
 - **Hide Shorts** (on by default): removes Shorts shelves, Shorts cards, the
   Shorts sidebar link and the Shorts tab on channel pages. Opening a
   `/shorts/…` link loads it as a regular video instead.
-- **Debug overlay**: a small box on YouTube showing how many cards the filter
+- **Hide Facebook Reels** (on by default): removes Reels posts and "Reels and
+  short videos" shelves from your feed, the Reels link in the menu, and Reels
+  tiles on Watch, search and profile pages. Opening a Reel directly shows a
+  cover with **Go to Feed** and **Watch this one**.
+- **Debug overlay** (YouTube only): a small box on YouTube showing how many cards the filter
   found, how many it could identify the channel of, and how many it hid.
   Useful when YouTube changes its layout and something stops being hidden.
 
@@ -37,6 +41,11 @@ After editing the code, click the reload icon on the extension's card in
   place, `/channel/UC…` in another, only the display name in the sidebar).
   When a card matches a blocked creator, the forms not seen before are saved
   with that creator, so later cards that show only those forms are hidden too.
+- `facebook.js` finds Reels on facebook.com by their links (`/reel/…`,
+  `/reels/…`) and hides the feed post, shelf, comment or menu entry holding
+  them. Facebook's class names change constantly, so it relies only on links,
+  ARIA roles (`role="feed"`, `role="article"`, `role="navigation"`) and
+  `data-pagelet` attributes.
 - `shared.js` holds storage and parsing code used by both the content script
   and the popup. Each blocked creator is its own `chrome.storage.sync` key, so
   the list follows you across signed-in Chrome browsers without hitting the
@@ -48,5 +57,8 @@ After editing the code, click the reload icon on the extension's card in
 - YouTube changes its page structure often. If cards stop being hidden, turn
   on the debug overlay: "with channel" dropping well below "cards on page"
   means the selectors at the top of `content.js` need updating.
+- Facebook changes its pages often too. If Reels start showing again, the
+  container logic at the top of `facebook.js` is the place to look.
+- Blocking creators works on YouTube only.
 - Blocking by name matches every channel with that exact display name.
 - Chrome sync storage holds about 500 keys, so roughly 500 blocked creators.

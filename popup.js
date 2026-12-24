@@ -7,6 +7,7 @@ const filterEl = document.getElementById('filter');
 const emptyEl = document.getElementById('empty');
 const noResultsEl = document.getElementById('no-results');
 const hideShortsToggle = document.getElementById('hide-shorts-toggle');
+const hideReelsToggle = document.getElementById('hide-reels-toggle');
 const showDebugToggle = document.getElementById('show-debug-toggle');
 
 const AVATAR_COLORS = ['#e5484d', '#f76b15', '#d6a10b', '#30a46c', '#12a594', '#0090ff', '#3e63dd', '#8e4ec6', '#d6409f'];
@@ -88,6 +89,7 @@ async function load() {
   const { entries: list, settings } = await YCF.getAll();
   entries = list;
   hideShortsToggle.checked = settings.hideShorts;
+  hideReelsToggle.checked = settings.hideReels;
   showDebugToggle.checked = settings.showDebug;
   render();
 }
@@ -112,6 +114,10 @@ filterEl.addEventListener('input', render);
 
 hideShortsToggle.addEventListener('change', () => {
   chrome.storage.sync.set({ hideShorts: hideShortsToggle.checked });
+});
+
+hideReelsToggle.addEventListener('change', () => {
+  chrome.storage.sync.set({ hideReels: hideReelsToggle.checked });
 });
 
 showDebugToggle.addEventListener('change', () => {
