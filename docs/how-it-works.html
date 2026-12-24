@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>How Creator Filter works</title>
+<title>How FeedCleaner works</title>
 <meta name="claude:search" content="A visual explainer of how a Chrome extension hides chosen creators' videos and Shorts on YouTube and Reels on Facebook. Step through a simulated YouTube feed to watch the extension find, check and hide videos, then read diagrams of its parts, its re-check loop, how it reads a video box, and how it finds Reels. Coral and white, like a friendly technical guide or how-it-works page.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -68,8 +68,27 @@ section+section{border-top:1px solid var(--line)}
 .cn{font-size:13px;color:var(--mute);margin:0;display:flex;flex-wrap:wrap;gap:4px 6px;align-items:center}
 .id{display:none;font-size:12px;background:var(--acsoft);color:var(--ac);padding:1px 6px;border-radius:5px}
 .fl{display:none;position:absolute;top:8px;left:8px;background:var(--ac);color:#fff;font-size:12px;font-weight:600;padding:2px 8px;border-radius:999px}
-.bb{position:absolute;top:6px;right:6px;width:30px;height:30px;border-radius:50%;border:1px solid rgba(255,255,255,.3);background:rgba(15,15,20,.62);color:#fff;display:grid;place-items:center;cursor:pointer;padding:0}
-.bb:hover,.bb:focus-visible{background:#e5484d;outline:2px solid #fff;outline-offset:1px}
+.bb{position:absolute;top:8px;left:8px;height:30px;max-width:30px;display:inline-flex;align-items:center;gap:0;padding:0 0 0 6px;overflow:hidden;white-space:nowrap;border-radius:999px;border:1px solid rgba(255,255,255,.3);background:rgba(15,15,20,.68);color:#fff;font:600 13px Figtree,sans-serif;cursor:pointer;opacity:0;scale:.92;transition:opacity .15s,scale .15s,max-width .2s,background .15s}
+.bb svg{flex:none}
+.bb .bl{opacity:0;transition:opacity .16s}
+.vc:hover .bb,.vc:focus-within .bb{opacity:1;scale:1}
+.bb:hover,.bb:focus-visible{max-width:160px;gap:6px;padding-right:11px;background:rgba(229,72,77,.92);outline:2px solid #fff;outline-offset:2px}
+.bb:hover .bl,.bb:focus-visible .bl{opacity:1}
+@media(hover:none){.bb{opacity:1;scale:1}}
+/* watch page mock */
+.wp{background:var(--win);color:var(--ink);border-radius:18px;box-shadow:0 12px 30px rgba(60,0,10,.18);overflow:hidden}
+.wp .pl{aspect-ratio:16/6;background:linear-gradient(135deg,#0f766e,#34d399);display:grid;place-items:center;color:rgba(255,255,255,.85);font-size:14px}
+.wp .meta{padding:14px 16px 16px}
+.wp .vt{font-size:16px;font-weight:700;margin:0 0 10px}
+.own{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.own .av{width:36px;height:36px;border-radius:50%;background:#0f766e;color:#fff;display:grid;place-items:center;font-weight:700;flex:none}
+.own .who{margin-right:8px}.own .who b{display:block;font-size:15px}.own .who span{font-size:12.5px;color:var(--mute)}
+.pill{height:36px;padding:0 16px;border:0;border-radius:999px;font:600 14px Figtree,sans-serif;cursor:pointer}
+.pill.sub{background:var(--ink);color:var(--win)}
+.pill.blk{background:var(--panel);color:var(--ink);outline:2px dashed var(--ac);outline-offset:3px}
+.pill.blk.is-blocked{background:#e5484d;color:#fff}
+.pill:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+.wp .hint{font-size:13px;color:var(--mute);margin:12px 0 0}
 .s1 .vc{outline-color:var(--ac)}
 .s2 .id{display:inline}
 .s3 .flag .fl{display:block}
@@ -130,10 +149,12 @@ section+section{border-top:1px solid var(--line)}
 
 <header class="band hero">
   <div class="wrap">
-    <h1>How Creator Filter works</h1>
+    <h1>How FeedCleaner works</h1>
     <p class="lede">What the extension does inside YouTube and Facebook, step by step, for people who don't write web code. Start with the simulated feed below: step through it, block a creator, flip the Shorts switch.</p>
     <nav class="toc" aria-label="Sections">
+      <a href="index.html">← FeedCleaner home</a>
       <a href="#parts">The parts</a>
+      <a href="#buttons">The block buttons</a>
       <a href="#loop">The re-check loop</a>
       <a href="#boxes">Reading a video box</a>
       <a href="#learning">Learning names</a>
@@ -233,6 +254,59 @@ section+section{border-top:1px solid var(--line)}
     </div>
     <figcaption>Whenever any part saves a change, Chrome notifies every running part (red arrows). That's why blocking someone in one tab hides them in your other tabs at once, and why a switch in the popup works immediately. The YouTube worker also saves, because its block button adds creators.</figcaption>
   </figure>
+</div></section>
+
+<section id="buttons" class="band"><div class="wrap">
+  <h2>Two ways to block without opening the popup</h2>
+  <p class="lede">The YouTube worker adds two buttons to YouTube itself. Both just save the creator to your list. The re-check that follows hides their videos everywhere, in every open tab.</p>
+  <div class="two">
+    <figure style="margin:0">
+      <div class="dia">
+        <svg viewBox="0 0 600 330" role="img" aria-label="Three stacked layers: the video card at the bottom, YouTube's hover preview above it, and the extension's single Block button on top of both. An old button inside the card sat below the preview and got covered.">
+          <defs><marker id="ar6" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+          <g font-size="13" fill="currentColor">
+            <rect x="40" y="196" width="250" height="118" rx="12" fill="var(--bg)" stroke="currentColor" stroke-opacity=".4"/>
+            <text x="56" y="300" font-weight="600">1. Video card</text>
+            <rect x="80" y="124" width="250" height="118" rx="12" fill="currentColor" fill-opacity=".14" stroke="currentColor" stroke-opacity=".4"/>
+            <text x="96" y="228" font-weight="600">2. YouTube's hover preview</text>
+            <rect x="120" y="52" width="250" height="118" rx="12" fill="none" stroke="var(--ac)" stroke-width="1.6" stroke-dasharray="5 4"/>
+            <text x="136" y="156" font-weight="600" fill="var(--ac)">3. Extension's top layer</text>
+            <rect x="132" y="64" width="124" height="30" rx="15" fill="#e5484d"/>
+            <circle cx="150" cy="79" r="7" fill="none" stroke="#fff" stroke-width="1.8"/><path d="M145 74l10 10" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/>
+            <text x="164" y="84" font-size="12.5" font-weight="600" fill="#fff">Block channel</text>
+          </g>
+          <g font-size="12.5" fill="currentColor">
+            <text x="380" y="74" font-weight="700">Now</text>
+            <text x="380" y="94" fill-opacity=".75">one button, above</text>
+            <text x="380" y="111" fill-opacity=".75">everything, moves to</text>
+            <text x="380" y="128" fill-opacity=".75">the card you point at</text>
+            <text x="380" y="232" font-weight="700">Before</text>
+            <text x="380" y="252" fill-opacity=".75">a button inside each</text>
+            <text x="380" y="269" fill-opacity=".75">card: the preview</text>
+            <text x="380" y="286" fill-opacity=".75">covered it after a blink</text>
+          </g>
+          <path d="M374 70H262" stroke="currentColor" stroke-width="1.4" marker-end="url(#ar6)"/>
+        </svg>
+      </div>
+      <figcaption>When you point at a video for a moment, YouTube lays a playing preview over it. The old button lived inside the card, so the preview covered it: it flashed, then hid. Now there is one button on the very top layer. It jumps to the top-left of whichever video you point at, stays below YouTube's top bar, and widens to read "Block channel" when you point at it.</figcaption>
+    </figure>
+    <figure style="margin:0">
+      <div class="wp" aria-label="Simulated YouTube video page">
+        <div class="pl">video player</div>
+        <div class="meta">
+          <p class="vt">Rust explained in 100 seconds</p>
+          <div class="own">
+            <span class="av" aria-hidden="true">C</span>
+            <span class="who"><b>Code Garden</b><span>412K subscribers</span></span>
+            <button class="pill sub" type="button" tabindex="-1">Subscribe</button>
+            <button id="pagebtn" class="pill blk" type="button">Block</button>
+          </div>
+          <p class="hint">The dashed button is the one the extension adds. Try it, and watch the feed at the top of this page.</p>
+        </div>
+      </div>
+      <figcaption>On a video page or a channel page, a "Block" pill sits next to Subscribe, styled like YouTube's own buttons. Click it and it turns red and reads "Blocked"; click again to unblock.</figcaption>
+    </figure>
+  </div>
 </div></section>
 
 <section id="loop" class="band"><div class="wrap">
@@ -388,14 +462,14 @@ section+section{border-top:1px solid var(--line)}
   <p class="lede">The workers depend on recognizing each site's boxes. When YouTube or Facebook changes its layout, the boxes can get new names and the worker stops finding them. Nothing crashes; things simply stop being hidden. The debug overlay (a switch in the popup) shows how many boxes the YouTube worker found and understood.</p>
   <div class="huds">
     <div><p class="hudlab">Working normally</p>
-<div class="hud">Creator Filter
+<div class="hud">FeedCleaner
 cards on page   48
 with channel    <em>47</em>
 hidden          6
 blocked rules   12
 hide Shorts     on</div></div>
     <div><p class="hudlab">After a YouTube redesign</p>
-<div class="hud">Creator Filter
+<div class="hud">FeedCleaner
 cards on page   48
 with channel    <b>3</b>
 hidden          0
@@ -410,7 +484,7 @@ hide Shorts     on</div></div>
   <p class="lede">HTML files hold structure, CSS files hold looks, and JavaScript files (.js) hold behaviour.</p>
   <div class="files">
     <div><code>manifest.json</code><span>The ID card: name, icon, which sites the extension may touch, and which files Chrome puts into each site.</span></div>
-    <div><code>content.js · content.css</code><span>The YouTube worker: finds video boxes, hides blocked creators and Shorts, adds the round block button and the Undo message.</span></div>
+    <div><code>content.js · content.css</code><span>The YouTube worker: finds video boxes, hides blocked creators and Shorts, adds the hover Block button, the Block pill next to Subscribe, and the Undo message.</span></div>
     <div><code>facebook.js · facebook.css</code><span>The Facebook worker: finds Reel links, hides the posts, shelves, comments and menu items holding them, and draws the cover on Reel pages.</span></div>
     <div><code>popup.html · .css · .js</code><span>The window that opens from the toolbar icon: your list, the Block field and the switches. It only changes the saved list; the workers react.</span></div>
     <div><code>shared.js</code><span>Tools the others share: saving and loading the list, turning what you type into a creator entry, and comparing names.</span></div>
@@ -434,7 +508,7 @@ hide Shorts     on</div></div>
     ['Find every video box', 'The YouTube worker searches the page for video boxes (outlined). YouTube uses several kinds of box, and the list of their names sits at the top of content.js.'],
     ['Read each channel', 'Inside each box it looks for the channel link and reads its address, such as /@mkbhd. If a box has no link, it reads the channel name instead.'],
     ['Check your list', 'Each channel is compared with your blocklist, and Shorts are flagged while the Shorts switch is on. Flagged boxes get an invisible “hidden” tag.'],
-    ['Hide the tagged boxes', 'One style rule says tagged boxes aren’t drawn, so they vanish and the rest close the gap. Try the round button on a video, remove a creator from the list, or flip the switch.']
+    ['Hide the tagged boxes', 'One style rule says tagged boxes aren’t drawn, so they vanish and the rest close the gap. Point at a video and use the Block button at its top-left, remove a creator from the list, or flip the switch.']
   ];
   const nameOf = Object.fromEntries(cards.map((c) => [c.h, c.n]));
   const icon = '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M6 6l12 12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
@@ -452,7 +526,7 @@ hide Shorts     on</div></div>
       return `<article class="vc${f ? ' flag' : ''}">
         <div class="th" style="background:linear-gradient(135deg,${c.g[0]},${c.g[1]})">${c.s ? '<span class="sh">Short</span>' : `<span class="du">${c.d}</span>`}</div>
         <span class="fl">${f}</span>
-        <button class="bb" type="button" data-i="${i}" aria-label="Block ${c.n}" title="Block ${c.n}">${icon}</button>
+        <button class="bb" type="button" data-i="${i}" aria-label="Block ${c.n}">${icon}<span class="bl">Block channel</span></button>
         <p class="ti">${c.t}</p>
         <p class="cn"><span>${c.n}</span><code class="id">${c.h}</code></p>
       </article>`;
@@ -468,8 +542,12 @@ hide Shorts     on</div></div>
     $('next').disabled = state.step === steps.length - 1;
     chips.innerHTML = state.list.length
       ? state.list.map((h) => `<span class="chip">${nameOf[h] || h}<button type="button" data-h="${h}" aria-label="Unblock ${nameOf[h] || h}">×</button></span>`).join('')
-      : '<span class="none">Nobody blocked. Use the round button on a video.</span>';
+      : '<span class="none">Nobody blocked. Point at a video and use its Block button.</span>';
     sw.checked = state.shorts;
+    const pb = $('pagebtn'), pBlocked = state.list.includes('@codegarden');
+    pb.textContent = pBlocked ? 'Blocked' : 'Block';
+    pb.classList.toggle('is-blocked', pBlocked);
+    pb.setAttribute('aria-pressed', pBlocked);
   }
 
   function go(n) { state.step = Math.max(0, Math.min(steps.length - 1, n)); render(); }
@@ -504,6 +582,11 @@ hide Shorts     on</div></div>
     render();
   });
   sw.addEventListener('change', () => { state.shorts = sw.checked; render(); });
+  $('pagebtn').addEventListener('click', () => {
+    const h = '@codegarden';
+    if (state.list.includes(h)) { state.list = state.list.filter((x) => x !== h); render(); }
+    else { state.list.push(h); state.step = 4; render(); showToast(h); }
+  });
   $('prev').addEventListener('click', () => go(state.step - 1));
   $('next').addEventListener('click', () => go(state.step + 1));
 

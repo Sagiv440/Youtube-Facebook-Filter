@@ -1,4 +1,4 @@
-# YouTube Creator Filter
+# FeedCleaner
 
 A Chrome extension that hides videos from creators you choose anywhere on
 YouTube: the home feed, search results, the sidebar next to a video, channel

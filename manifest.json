@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
-  "name": "YouTube Creator Filter",
+  "name": "FeedCleaner",
   "version": "2.1.0",
-  "description": "Hide videos from specific creators anywhere on YouTube, and hide YouTube Shorts and Facebook Reels.",
+  "description": "Clear up your feed by hiding creators you don't want to see, plus YouTube Shorts and Facebook Reels. Focus on what's important.",
   "permissions": [
     "storage"
   ],
@@ -19,7 +19,7 @@
   },
   "action": {
     "default_popup": "popup.html",
-    "default_title": "YouTube Creator Filter",
+    "default_title": "FeedCleaner",
     "default_icon": {
       "16": "icons/icon16.png",
       "32": "icons/icon32.png"

@@ -502,7 +502,7 @@
       document.documentElement.appendChild(debugEl);
     }
     const text =
-      `Creator Filter\n` +
+      `FeedCleaner\n` +
       `cards on page   ${stats.cards}\n` +
       `with channel    ${stats.identified}\n` +
       `hidden          ${stats.hidden}\n` +

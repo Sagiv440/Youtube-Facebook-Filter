@@ -154,7 +154,7 @@
     title.textContent = 'Reels are hidden';
 
     const text = document.createElement('p');
-    text.textContent = 'Creator Filter is hiding Facebook Reels. You can turn this off in the extension’s menu.';
+    text.textContent = 'FeedCleaner is hiding Facebook Reels. You can turn this off in the extension’s menu.';
 
     const actions = document.createElement('div');
     actions.className = 'ycf-cover-actions';
