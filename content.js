@@ -4,6 +4,8 @@
 (() => {
   const HIDE_ATTR = 'data-ycf-hidden';
   const BTN_CLASS = 'ycf-block-btn';
+  // The mobile site: its own page elements, and touch instead of hover.
+  const IS_MOBILE = location.hostname === 'm.youtube.com';
 
   // Every kind of video card YouTube currently renders. The newer
   // "*-view-model" lockups replaced most ytd-*-renderer cards in 2025, but
@@ -20,7 +22,12 @@
     'ytd-reel-item-renderer',
     'yt-lockup-view-model',
     'ytm-shorts-lockup-view-model-v2',
-    'ytm-shorts-lockup-view-model'
+    'ytm-shorts-lockup-view-model',
+    // Mobile site.
+    'ytm-rich-item-renderer',
+    'ytm-video-with-context-renderer',
+    'ytm-compact-video-renderer',
+    'ytm-playlist-video-renderer'
   ].join(',');
 
   // Where a card names its channel, most specific first. These are tried
@@ -44,7 +51,9 @@
     // "ytContentMetadataViewModelMetadataRow") and may again.
     'yt-content-metadata-view-model > :first-child a',
     'yt-content-metadata-view-model > :first-child span[role="text"]',
-    'yt-content-metadata-view-model > :first-child'
+    'yt-content-metadata-view-model > :first-child',
+    // Mobile site: "Channel • 3M views • 2 days ago".
+    '.ytmBadgeAndBylineRendererItemByline'
   ];
 
   const SHORTS_LINK = 'a[href^="/shorts/"]';
@@ -55,9 +64,11 @@
   ]);
   // Shelves that may hold Shorts; one is hidden only if it really does.
   const SHELF_SELECTOR =
-    'ytd-rich-section-renderer, ytd-rich-shelf-renderer, ytd-reel-shelf-renderer, grid-shelf-view-model';
-  const SHORTS_NAV_SELECTOR = 'ytd-guide-entry-renderer, ytd-mini-guide-entry-renderer';
-  const SHORTS_NAV_LINK = 'a[href="/shorts"], a[href="/shorts/"], a[href^="/shorts?"], a#endpoint[title="Shorts"]';
+    'ytd-rich-section-renderer, ytd-rich-shelf-renderer, ytd-reel-shelf-renderer, grid-shelf-view-model, ' +
+    'ytm-rich-section-renderer, ytm-reel-shelf-renderer';
+  const SHORTS_NAV_SELECTOR = 
+    'ytd-guide-entry-renderer, ytd-mini-guide-entry-renderer, ytm-pivot-bar-item-renderer';
+  const SHORTS_NAV_LINK = 'a[href="/shorts"], a[href="/shorts/"], a[href^="/shorts?"], a#endpoint[title="Shorts"], .pivot-shorts';
   const SHORTS_TAB_SELECTOR = 'yt-tab-shape[tab-title="Shorts"]';
 
   let settings = { ...YCF.DEFAULT_SETTINGS };
@@ -299,7 +310,8 @@
     });
   }
 
-  document.addEventListener('pointerover', onPointerOver, true);
+  // On the mobile site every card has its own button instead (see below).
+  if (!IS_MOBILE) document.addEventListener('pointerover', onPointerOver, true);
   document.documentElement.addEventListener('mouseleave', () => setHoverCard(null));
   window.addEventListener('scroll', queuePlace, { capture: true, passive: true });
   window.addEventListener('resize', queuePlace, { passive: true });
@@ -307,7 +319,10 @@
   function onBlockClick(e) {
     e.preventDefault();
     e.stopPropagation();
-    const card = hoverCard;
+    blockCard(hoverCard);
+  }
+
+  function blockCard(card) {
     const info = card && card.isConnected && getChannelInfo(card);
     if (!info) return;
     const id = info.id || YCF.nameId(info.name);
@@ -323,12 +338,44 @@
       });
   }
 
+  // --- Mobile site: a block button on every card, next to its "⋮" menu ---
+
+  const CARD_BTN_CLASS = 'ycf-card-btn';
+  const CARD_MENU_SELECTOR = 'ytm-bottom-sheet-renderer, .ytLockupMetadataViewModelMenuButton';
+
+  function ensureCardButton(card, info) {
+    // Deleted videos in playlists have a single line, "No views", where
+    // others have the channel and then the views.
+    const meta = card.querySelector('yt-content-metadata-view-model');
+    const menu = info && !(meta && meta.children.length < 2) && card.querySelector(CARD_MENU_SELECTOR);
+    let btn = card.querySelector(`.${CARD_BTN_CLASS}`);
+    if (!menu) {
+      if (btn) btn.remove();
+      return;
+    }
+    if (!btn) {
+      btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = CARD_BTN_CLASS;
+      btn.append(blockIcon());
+      // The card is looked up when tapped, since YouTube reuses cards.
+      btn.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        blockCard(outerCard(e.currentTarget));
+      });
+    }
+    if (btn.nextElementSibling !== menu) menu.before(btn);
+    const label = `Block ${info.name || info.id}`;
+    if (btn.getAttribute('aria-label') !== label) btn.setAttribute('aria-label', label);
+  }
+
   let toastEl = null;
   let toastTimer = null;
   function showToast(name, id) {
     if (!toastEl) {
       toastEl = document.createElement('div');
-      toastEl.className = 'ycf-toast';
+      toastEl.className = IS_MOBILE ? 'ycf-toast ycf-toast--mobile' : 'ycf-toast';
       toastEl.setAttribute('role', 'status');
       document.body.appendChild(toastEl);
     }
@@ -369,9 +416,36 @@
   const CHANNEL_ACTIONS = 'yt-flexible-actions-view-model, #subscribe-button';
   const CHANNEL_NAME = 'h1, yt-dynamic-text-view-model, #channel-name #text';
 
+  // Mobile video page. The channel box there has no link, but the line under
+  // the title shows the channel's @handle.
+  const MOBILE_CHANNEL_BAR = 'yt-compact-channel-bar-view-model';
+  const MOBILE_SUBTITLE = 'yt-video-subtitle-view-model';
+
+  function getMobileWatchChannel() {
+    const bar = document.querySelector(MOBILE_CHANNEL_BAR);
+    const sub = bar && bar.querySelector('yt-subscribe-button-view-model');
+    const handle = textOf(document.querySelector(MOBILE_SUBTITLE)).match(/@[\p{L}\p{M}\p{N}._·-]+/u);
+    const id = handle && YCF.normalizeId('/' + handle[0]);
+    if (!sub || !id) return null;
+    // The display name appears only in labels: "Rick Astley 4.5M subscribers"
+    // and "Subscribe to Rick Astley." It's the start of the first that the
+    // second also contains.
+    const header = bar.querySelector('yt-channel-bar-header-view-model');
+    const subBtn = sub.querySelector('button[aria-label]');
+    const words = ((header && header.getAttribute('aria-label')) || '').split(' ');
+    const subLabel = (subBtn && subBtn.getAttribute('aria-label')) || '';
+    let name = '';
+    for (let n = words.length; n > 0 && !name; n--) {
+      const start = words.slice(0, n).join(' ');
+      if (subLabel.includes(start)) name = start;
+    }
+    return { info: { id, name: name || handle[0] }, place: (btn) => sub.after(btn), anchor: sub, compact: true };
+  }
+
   /** The channel the current page is about, and where its button goes. */
   function getPageChannel() {
     if (location.pathname === '/watch') {
+      if (IS_MOBILE) return getMobileWatchChannel();
       const owner = document.querySelector(WATCH_OWNER);
       const sub = document.querySelector(WATCH_SUBSCRIBE);
       const info = owner && getChannelInfo(owner);
@@ -409,6 +483,8 @@
       btn = document.createElement('button');
       btn.type = 'button';
       btn.className = PAGE_BTN_CLASS;
+      // The mobile video page has no room for a label next to Like and Share.
+      if (page.compact) btn.classList.add('ycf-page-btn--icon');
       btn.addEventListener('click', onPageButtonClick);
       page.place(btn);
     }
@@ -416,12 +492,20 @@
     const entryId = (info.id && idIndex.get(info.id)) || nameIndex.get(YCF.normalizeName(info.name)) || null;
     const label = info.name || info.id.replace(/^\/@?/, '');
     const wanted = entryId ? 'Blocked' : 'Block';
-    if (btn.dataset.entry !== (entryId || '') || btn.textContent !== wanted) {
+    // The id and name are checked too: YouTube keeps the button in place when
+    // moving to another channel's video.
+    if (
+      btn.dataset.entry !== (entryId || '') ||
+      btn.dataset.id !== info.id ||
+      btn.dataset.name !== label ||
+      btn.textContent !== wanted
+    ) {
       btn.dataset.entry = entryId || '';
       btn.dataset.id = info.id;
       btn.dataset.name = label;
       btn.textContent = wanted;
       btn.classList.toggle('is-blocked', !!entryId);
+      if (page.compact) btn.setAttribute('aria-label', `Block ${label}`);
       btn.title = entryId ? `Unblock ${label}` : `Hide ${label}'s videos from your feed`;
       btn.setAttribute('aria-pressed', entryId ? 'true' : 'false');
     }
@@ -474,6 +558,7 @@
         const hide = (hideShorts && isShort(card)) || !!matchBlocked(info);
         setHidden(card, hide);
         if (hide) hidden++;
+        else if (IS_MOBILE) ensureCardButton(card, info);
       } catch (err) {
         console.error('YCF: card filtering failed', err, card);
       }
@@ -521,7 +606,7 @@
   }
 
   function isOwnButton(node) {
-    return node.nodeType === 1 && (node.classList.contains(BTN_CLASS) || node.classList.contains(PAGE_BTN_CLASS));
+    return node.nodeType === 1 && [BTN_CLASS, PAGE_BTN_CLASS, CARD_BTN_CLASS].some((c) => node.classList.contains(c));
   }
 
   // Ignore changes that can't add cards: the player updates its text (time,
@@ -530,7 +615,7 @@
   const observer = new MutationObserver((mutations) => {
     for (const m of mutations) {
       const t = m.target;
-      if (t.closest && t.closest('#movie_player, .ycf-debug, .ycf-toast, .ycf-page-btn, .ycf-block-btn')) continue;
+      if (t.closest && t.closest('#movie_player, ytm-video-preview, .ycf-debug, .ycf-toast, .ycf-page-btn, .ycf-block-btn, .ycf-card-btn')) continue;
       if (!m.removedNodes.length && [...m.addedNodes].every(isOwnButton)) continue;
       scheduleScan();
       return;

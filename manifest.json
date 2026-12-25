@@ -2,14 +2,30 @@
   "manifest_version": 3,
   "name": "FeedCleaner",
   "version": "2.1.0",
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "feedcleaner@youtubeblocker",
+      "strict_min_version": "140.0",
+      "data_collection_permissions": {
+        "required": [
+          "none"
+        ]
+      }
+    },
+    "gecko_android": {
+      "strict_min_version": "142.0"
+    }
+  },
   "description": "Clear up your feed by hiding creators you don't want to see, plus YouTube Shorts and Facebook Reels. Focus on what's important.",
   "permissions": [
     "storage"
   ],
   "host_permissions": [
     "*://www.youtube.com/*",
+    "*://m.youtube.com/*",
     "*://www.facebook.com/*",
-    "*://web.facebook.com/*"
+    "*://web.facebook.com/*",
+    "*://m.facebook.com/*"
   ],
   "icons": {
     "16": "icons/icon16.png",
@@ -28,7 +44,8 @@
   "content_scripts": [
     {
       "matches": [
-        "*://www.youtube.com/*"
+        "*://www.youtube.com/*",
+        "*://m.youtube.com/*"
       ],
       "js": [
         "shared.js",
@@ -42,7 +59,8 @@
     {
       "matches": [
         "*://www.facebook.com/*",
-        "*://web.facebook.com/*"
+        "*://web.facebook.com/*",
+        "*://m.facebook.com/*"
       ],
       "js": [
         "shared.js",

@@ -457,3 +457,39 @@ mark {
     transition: none !important;
   }
 }
+
+/* Phones: Firefox for Android opens the popup as a full page, so fill it
+   and make everything big enough to tap. */
+@media (pointer: coarse) {
+  body {
+    width: auto;
+    min-height: 100vh;
+    font-size: 16px;
+  }
+
+  .list {
+    max-height: none;
+  }
+
+  .setting-title,
+  .item-name {
+    font-size: 16px;
+  }
+
+  .setting-desc,
+  .item-sub,
+  .summary {
+    font-size: 14px;
+  }
+
+  .remove-btn,
+  .clear-filter {
+    width: 44px;
+    height: 44px;
+  }
+
+  /* Shown only on hover elsewhere. */
+  .remove-btn {
+    opacity: 1;
+  }
+}

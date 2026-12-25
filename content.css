@@ -122,6 +122,71 @@ html[dark] .ycf-page-btn.is-blocked:hover {
   outline-offset: 2px;
 }
 
+/* Mobile site: block button on each video, left of its "⋮" menu. The
+   mobile site marks its dark theme with its own attribute. */
+.ycf-card-btn {
+  flex: none;
+  display: grid;
+  place-items: center;
+  align-self: flex-start;
+  width: 40px;
+  height: 48px;
+  margin: 0;
+  padding: 0;
+  border: none;
+  background: none;
+  color: #0f0f0f;
+  cursor: pointer;
+}
+
+/* Playlist rows: the menu there is laid over the row's right edge. */
+yt-lockup-view-model .ycf-card-btn {
+  width: 32px;
+  height: 32px;
+  margin: -6px 24px 0 0;
+}
+
+.ycf-card-btn svg {
+  width: 20px;
+  height: 20px;
+}
+
+.ycf-card-btn:active {
+  color: #e5484d;
+}
+
+html[darker-dark-theme] .ycf-card-btn {
+  color: #f1f1f1;
+}
+
+/* Icon-only version for the mobile video page: the label is kept for the
+   script but not shown, and the "no entry" sign is drawn instead. */
+.ycf-page-btn--icon {
+  position: relative;
+  width: 36px;
+  margin-left: 0;
+  padding: 0;
+  font-size: 0;
+}
+
+.ycf-page-btn--icon::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  box-sizing: border-box;
+  width: 19px;
+  height: 19px;
+  border: 2px solid currentColor;
+  border-radius: 50%;
+  background: linear-gradient(45deg, transparent calc(50% - 1px), currentColor calc(50% - 1px), currentColor calc(50% + 1px), transparent calc(50% + 1px));
+}
+
+html[darker-dark-theme] .ycf-page-btn:not(.is-blocked) {
+  background: rgba(255, 255, 255, 0.1);
+  color: #f1f1f1;
+}
+
 /* "Blocked X · Undo" toast. */
 .ycf-toast {
   position: fixed;
@@ -144,6 +209,14 @@ html[dark] .ycf-page-btn.is-blocked:hover {
   transform: translateY(12px);
   pointer-events: none;
   transition: opacity 0.2s ease, transform 0.2s ease;
+}
+
+/* Clear of the mobile site's bottom menu. */
+.ycf-toast--mobile {
+  left: 12px;
+  bottom: 68px;
+  max-width: calc(100vw - 24px);
+  box-sizing: border-box;
 }
 
 .ycf-toast--show {

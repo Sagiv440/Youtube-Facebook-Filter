@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
 <meta name="color-scheme" content="light dark" />
 <title>FeedCleaner</title>
 <link rel="stylesheet" href="popup.css" />
@@ -20,7 +21,7 @@
       <circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2" />
       <path d="M6 6l12 12" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
     </svg>
-    <input id="add-input" type="text" placeholder="Name, @handle or channel link" aria-label="Creator to block" />
+    <input id="add-input" type="text" placeholder="Name, @handle or link" aria-label="Creator to block" />
     <button type="submit" class="btn-primary">Block</button>
   </form>
   <p id="form-msg" class="form-msg" aria-live="polite"></p>
@@ -49,7 +50,7 @@
         </svg>
       </div>
       <p class="empty-title">Your feed is unfiltered</p>
-      <p class="empty-text">Add a creator above, or point at any video on YouTube and click the round block button on its thumbnail.</p>
+      <p class="empty-text">Add a creator above, or use the block button on any YouTube video.</p>
     </div>
     <p id="no-results" class="no-results" hidden></p>
   </section>

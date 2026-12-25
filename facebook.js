@@ -15,6 +15,10 @@
   // A shelf of Reels holds several Reel links; a single Reel post holds one.
   const SHELF_MIN_LINKS = 2;
 
+  // Facebook's phone layout (which phones also get on www.facebook.com) has no
+  // links and no ARIA feed. Its posts are the tracked children of a scroller.
+  const MOBILE_ITEM = '[data-type="vscroller"] > [data-tracking-duration-id]';
+
   let hideReels = YCF.DEFAULT_SETTINGS.hideReels;
   /** Reel page the person chose to watch anyway. */
   let allowedPath = null;
@@ -68,6 +72,20 @@
     return !!li && item.contains(li);
   }
 
+  // In the phone layout a Reel has a "Reels" heading, which Facebook leaves in
+  // English in at least some other languages (seen in Hebrew), or a player
+  // marked as Reels. Ordinary videos say data-is-reels="false".
+  function isMobileReel(item) {
+    if (item.querySelector('[data-is-reels="true"]')) return true;
+    for (const el of item.querySelectorAll('span')) {
+      if (el.childElementCount) continue;
+      // Without the invisible marks used in right-to-left languages.
+      const text = el.textContent.replace(/[\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, '').trim();
+      if (/^reels?$/i.test(text)) return true;
+    }
+    return false;
+  }
+
   function scan() {
     if (!chrome.runtime || !chrome.runtime.id) {
       observer.disconnect();
@@ -91,6 +109,9 @@
         console.error('YCF: reel filtering failed', err, link);
       }
     }
+    // Set both ways, in case Facebook reuses an element for another post.
+    document.querySelectorAll(MOBILE_ITEM).forEach((item) => setHidden(item, isMobileReel(item)));
+
     // Shelves: hide the whole feed item, heading included.
     for (const [item, count] of perItem) {
       if (count >= SHELF_MIN_LINKS) setHidden(item, true);

@@ -1,6 +1,6 @@
 # FeedCleaner
 
-A Chrome extension that hides videos from creators you choose anywhere on
+A Chrome and Firefox extension that hides videos from creators you choose anywhere on
 YouTube: the home feed, search results, the sidebar next to a video, channel
 grids and playlists. It also hides YouTube Shorts and Facebook Reels.
 
@@ -18,6 +18,13 @@ grids and playlists. It also hides YouTube Shorts and Facebook Reels.
    A message with **Undo** confirms each block. Use the toolbar icon to see,
    search or remove blocked creators, or to add one by name, `@handle` or channel
    link.
+
+In Firefox (140 or newer), open `about:debugging#/runtime/this-firefox`, click
+**Load Temporary Add-on** and select `manifest.json`. It's removed when Firefox
+restarts; a permanent install needs a copy signed by Mozilla.
+
+On the mobile site (`m.youtube.com`, e.g. in Firefox for Android), each video has
+a block button next to its **⋮** menu instead of the one on the thumbnail.
 
 After editing the code, click the reload icon on the extension's card in
 `chrome://extensions` and refresh YouTube.
@@ -64,6 +71,9 @@ After editing the code, click the reload icon on the extension's card in
   means the selectors at the top of `content.js` need updating.
 - Facebook changes its pages often too. If Reels start showing again, the
   container logic at the top of `facebook.js` is the place to look.
+- Facebook's phone layout has no links to find Reels by, so there they are found
+  by their "Reels" heading or a marker on the video player. If Facebook
+  translates that heading in your language, some Reels may still show.
 - Blocking creators works on YouTube only.
 - Blocking by name matches every channel with that exact display name.
 - Chrome sync storage holds about 500 keys, so roughly 500 blocked creators.

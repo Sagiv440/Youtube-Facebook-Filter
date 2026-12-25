@@ -69,7 +69,7 @@ FeedCleaner hides content the user chooses not to see on YouTube and Facebook: v
 Stores the user's list of blocked creators and their on/off settings (hide Shorts, hide Reels, debug overlay) in chrome.storage.sync, so the list is kept between visits and synced across the user's own browsers. Nothing is sent to any server.
 ```
 
-**Permission justification: host permissions** (youtube.com, facebook.com, web.facebook.com)
+**Permission justification: host permissions** (www.youtube.com, m.youtube.com, www.facebook.com, web.facebook.com, m.facebook.com)
 
 ```
 The extension runs a content script on these sites only, to hide videos from creators the user blocked, hide YouTube Shorts and Facebook Reels, and add a "Block" button to YouTube pages. It reads the page only to find channel names and Reel links, and does not collect, store or transmit any page content.
