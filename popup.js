@@ -14,9 +14,19 @@ const hideReelsToggle = document.getElementById('hide-reels-toggle');
 const showDebugToggle = document.getElementById('show-debug-toggle');
 
 const AVATAR_COLORS = ['#e5484d', '#f76b15', '#d6a10b', '#30a46c', '#12a594', '#0090ff', '#3e63dd', '#8e4ec6', '#d6409f'];
-const REMOVE_ICON =
-  '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">' +
-  '<path d="M7 7l10 10M17 7L7 17" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+
+// Built element by element: add-on stores flag innerHTML as unsafe.
+function removeIcon() {
+  const NS = 'http://www.w3.org/2000/svg';
+  const el = (tag, attrs) => {
+    const node = document.createElementNS(NS, tag);
+    for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, v);
+    return node;
+  };
+  const svg = el('svg', { viewBox: '0 0 24 24', width: '16', height: '16', 'aria-hidden': 'true' });
+  svg.append(el('path', { d: 'M7 7l10 10M17 7L7 17', stroke: 'currentColor', 'stroke-width': '2', 'stroke-linecap': 'round' }));
+  return svg;
+}
 
 let entries = [];
 
@@ -103,7 +113,7 @@ function render() {
       btn.className = 'remove-btn';
       btn.title = `Unblock ${e.name}`;
       btn.setAttribute('aria-label', `Unblock ${e.name}`);
-      btn.innerHTML = REMOVE_ICON;
+      btn.append(removeIcon());
       btn.addEventListener('click', async () => {
         await YCF.unblock(e.id);
         showMessage(`Unblocked ${e.name}.`);
